@@ -72,10 +72,11 @@ through `Contracts\PasskeyGateway` (see `laravel-authentication`'s [Passkeys][au
 - Under the lock the gate resolves the caller again, so a sign-in that changed is refused (`not_found`). A confirmed
   factor ends a re-enrolment obligation; on the bootstrap path `BootstrapEnrollmentCompleted` is reported, and the proof
   goes through `Verification\ProofAcceptance` to the bound `PendingCompletion` as the last write, its result on
-  `PasskeyAssociationResult::$verification`. On an active session the requirement is evaluated again on the proofs the
-  session holds, as for any other factor, and the registration goes to the bound `SessionTransition` with any shortfall,
-  what it returns on `PasskeyAssociationResult::completion()`. A refusal rolls back the whole registration, and whatever
-  either completion returned must not leave before the caller's commit. Recovery codes come through
+  `PasskeyAssociationResult::$verification`. On an active session the proof goes to the bound `StepUp` when the
+  combination policy accepts it after the session's first factor, the requirement is evaluated again on the proofs the
+  session holds with it, as for any other factor, and the registration goes to the bound `SessionTransition` with any
+  shortfall, what it returns on `PasskeyAssociationResult::completion()`. A refusal rolls back the whole registration,
+  and whatever either completion returned must not leave before the caller's commit. Recovery codes come through
   `RecoveryCodes\RecoveryCodeIssuance::withFirstFactor()`, as for any other factor.
 
 ## Success Path
