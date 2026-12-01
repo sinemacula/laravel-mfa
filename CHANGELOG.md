@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/sinemacula/laravel-mfa/compare/v0.1.0...v0.2.0) (2026-12-01)
+
+
+### Features
+
+* let a requirement refuse restricted authenticators ([#251](https://github.com/sinemacula/laravel-mfa/issues/251)) ([6f741b4](https://github.com/sinemacula/laravel-mfa/commit/6f741b41dc3a9973970e966183aced8581e95da8))
+
 ## 0.1.0 (2026-11-21)
 
 First release. Driver-based multi-factor authentication for Laravel: factors, recovery codes, step-up verification and
