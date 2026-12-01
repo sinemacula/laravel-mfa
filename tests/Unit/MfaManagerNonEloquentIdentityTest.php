@@ -64,6 +64,8 @@ final class MfaManagerNonEloquentIdentityTest extends MfaManagerTestCase
      * Finds only what is stored under its class name and key.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testListingFactorsCompletesForNonEloquentIdentity(): void
     {
@@ -92,6 +94,7 @@ final class MfaManagerNonEloquentIdentityTest extends MfaManagerTestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testNonScalarIdentifierIsRefused(): void

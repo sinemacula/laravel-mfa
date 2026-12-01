@@ -169,6 +169,8 @@ final class OwnerCollationEnrollmentStarterTest extends TestCase
      * It neither closes the bootstrap path nor counts towards a limit.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnotherOwnersConfirmedFactorIsNotOnesOwn(): void
     {
@@ -186,6 +188,8 @@ final class OwnerCollationEnrollmentStarterTest extends TestCase
      * owner's preference.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnotherOwnersFactorIsOutOfReach(): void
     {

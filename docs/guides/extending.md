@@ -272,8 +272,9 @@ pending session's own identity; anything else gets nothing, never the guard's us
 cancelling an enrolment need `mfa.start_bootstrap_enrollment`, and confirming one `mfa.confirm_bootstrap_enrollment`.
 Generating recovery codes, renaming, preferring or removing a factor and `proofs()` serve active sessions only. A code
 is sent or checked only for a binding that is exactly the caller's own, on its application and its session. A resolver
-reports a pending credential that does not validate by throwing from `fromRequest()`, and a session that no longer
-stands by answering `null` from `revalidate()`.
+answers `null` from `fromRequest()` for a request that does not authenticate with a pending credential, reports one that
+is missing or does not validate by throwing an `AuthenticationException`, and reports a session that no longer stands by
+answering `null` from `revalidate()`.
 
 ## Seams with an authentication layer
 

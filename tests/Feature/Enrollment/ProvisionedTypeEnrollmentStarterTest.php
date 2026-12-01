@@ -110,6 +110,8 @@ final class ProvisionedTypeEnrollmentStarterTest extends TestCase
      * driver accepts.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testTheTypeStartsAndConfirms(): void
     {
@@ -151,6 +153,8 @@ final class ProvisionedTypeEnrollmentStarterTest extends TestCase
      * Its absence is the caller's mistake.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnAccountNameIsNeeded(): void
     {

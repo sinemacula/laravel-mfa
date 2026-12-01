@@ -45,6 +45,7 @@ final readonly class FactorRouteBinding
      * @param  \Closure(): mixed  $lookup
      * @return ?\Illuminate\Database\Eloquent\Model
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      *
      * @param-immediately-invoked-callable $lookup

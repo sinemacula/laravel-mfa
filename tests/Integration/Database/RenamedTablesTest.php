@@ -67,6 +67,8 @@ final class RenamedTablesTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testTheAddressAndIdentityThrottlesTrip(): void
     {
@@ -97,6 +99,8 @@ final class RenamedTablesTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testCodesAndRecoveryCodesVerify(): void
     {
@@ -115,6 +119,8 @@ final class RenamedTablesTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testEnrollingAndPasskeysUseTheRenamedTables(): void
     {

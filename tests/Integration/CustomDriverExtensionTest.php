@@ -188,6 +188,8 @@ final class CustomDriverExtensionTest extends TestCase
      * The driver normalises the stored destination and delivers every code.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testACustomDeliveredTypeEnrollsSendsAndVerifies(): void
     {
@@ -229,6 +231,8 @@ final class CustomDriverExtensionTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAReplacedSmsDriverDeliversInsteadOfTheBoundSender(): void
     {

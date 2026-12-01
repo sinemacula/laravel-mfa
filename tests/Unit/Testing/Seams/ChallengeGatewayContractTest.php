@@ -70,6 +70,8 @@ final class ChallengeGatewayContractTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testRejectsAGatewayThatAcceptsAnyCode(): void
     {
@@ -86,6 +88,8 @@ final class ChallengeGatewayContractTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testRejectsAGatewayThatIgnoresThePurpose(): void
     {
@@ -98,6 +102,8 @@ final class ChallengeGatewayContractTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testRejectsAGatewayThatRefusesEveryCode(): void
     {
@@ -110,6 +116,8 @@ final class ChallengeGatewayContractTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testRejectsAGatewayThatConsumesNothing(): void
     {
@@ -132,6 +140,8 @@ final class ChallengeGatewayContractTest extends TestCase
      *
      * @param  string  $sent
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     #[DataProvider('sentCodes')]
     public function testRejectsAGatewayThatChecksOnlyTheFormat(string $sent): void
@@ -149,6 +159,8 @@ final class ChallengeGatewayContractTest extends TestCase
      * The kit's wrong code is never the one sent.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAcceptsAGatewayWhoseCodeIsAllZeros(): void
     {
@@ -161,6 +173,8 @@ final class ChallengeGatewayContractTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testRejectsAGatewayThatCountsNothing(): void
     {
@@ -173,6 +187,8 @@ final class ChallengeGatewayContractTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testRejectsAGatewayThatAnswersAnUnknownChallenge(): void
     {
@@ -185,6 +201,8 @@ final class ChallengeGatewayContractTest extends TestCase
      * For a factor that may be challenged.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testRejectsAGatewayThatSendsNothing(): void
     {
@@ -199,6 +217,8 @@ final class ChallengeGatewayContractTest extends TestCase
      * So each gateway it rejects is rejected for the part it leaves out.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAcceptsAGatewayThatChecksTheWholeBinding(): void
     {
@@ -217,6 +237,8 @@ final class ChallengeGatewayContractTest extends TestCase
      * checks hold.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testRejectsAGatewayThatIgnoresTheApplicationOnLookup(): void
     {
@@ -239,6 +261,8 @@ final class ChallengeGatewayContractTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testRejectsAGatewayThatUsesUpTheCodeOnAnotherSession(): void
     {
@@ -296,6 +320,8 @@ final class ChallengeGatewayContractTest extends TestCase
      * @param  string  $ignored
      * @param  string  $answered
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     #[DataProvider('bindingPartsIgnored')]
     public function testRejectsAGatewayThatIgnoresPartOfTheBinding(string $ignored, string $answered): void
@@ -320,6 +346,8 @@ final class ChallengeGatewayContractTest extends TestCase
     /**
      * @param  string  $ignored
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     #[DataProvider('identityPartsIgnored')]
     public function testRejectsAGatewayThatIgnoresTheIdentity(string $ignored): void
@@ -336,6 +364,8 @@ final class ChallengeGatewayContractTest extends TestCase
      * Its challenges still answer only their own binding.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testRejectsAGatewayThatIgnoresTheCaller(): void
     {
@@ -349,6 +379,8 @@ final class ChallengeGatewayContractTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testRejectsAGatewayThatCountsAnotherCallersBinding(): void
     {
@@ -362,6 +394,8 @@ final class ChallengeGatewayContractTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testRejectsAGatewayThatUsesUpTheCodeOnAnotherCallersBinding(): void
     {
@@ -400,6 +434,8 @@ final class ChallengeGatewayContractTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testRejectsAGatewayWithNoAttemptLimit(): void
     {
@@ -413,6 +449,8 @@ final class ChallengeGatewayContractTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testRejectsAGatewayThatTakesOneAttemptTooMany(): void
     {
@@ -465,6 +503,7 @@ final class ChallengeGatewayContractTest extends TestCase
     /**
      * @return \SineMacula\Laravel\Mfa\Context\CallerContext
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     #[\Override]
@@ -478,6 +517,7 @@ final class ChallengeGatewayContractTest extends TestCase
      *
      * @return array{0: \SineMacula\Laravel\Mfa\Context\CallerContext, 1: \SineMacula\Laravel\Mfa\Proofs\ProofBinding}
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     protected function secondChallengeCaller(): array

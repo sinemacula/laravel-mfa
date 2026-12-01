@@ -18,7 +18,6 @@ use SineMacula\Laravel\Mfa\Enums\PendingAction;
 use SineMacula\Laravel\Mfa\Requirements\Requirement;
 use SineMacula\Laravel\Mfa\Testing\Seams\Concerns\PendingSessionResolverTests;
 use SineMacula\Laravel\Mfa\Testing\Seams\PendingSessionResolverContract;
-use SineMacula\Laravel\Mfa\Testing\Seams\SeamAssert;
 use Tests\Fixtures\Context\FixedPendingSessionResolver;
 use Tests\Fixtures\Context\RecordingPendingSessionResolver;
 use Tests\Fixtures\Context\RequestAttributePendingSessionResolver;
@@ -35,7 +34,6 @@ use Tests\TestCase;
  * @internal
  */
 #[CoversClass(PendingSessionResolverContract::class)]
-#[CoversClass(SeamAssert::class)]
 #[CoversClass(NoPendingSessionResolver::class)]
 #[CoversTrait(PendingSessionResolverTests::class)]
 final class PendingSessionResolverContractTest extends TestCase
@@ -44,6 +42,8 @@ final class PendingSessionResolverContractTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAcceptsAResolverThatRefusesAnInvalidCredential(): void
     {
@@ -52,6 +52,8 @@ final class PendingSessionResolverContractTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testRejectsAPendingSessionWithoutACredential(): void
     {
@@ -66,6 +68,8 @@ final class PendingSessionResolverContractTest extends TestCase
      * The check asks for the guard it is given.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testTheCheckAsksForTheGuardGiven(): void
     {
@@ -80,6 +84,46 @@ final class PendingSessionResolverContractTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
+     */
+    public function testRejectsAResolverThatRefusesWithAnotherException(): void
+    {
+        $resolver = new class implements PendingSessionResolver {
+            /**
+             * @param  \Illuminate\Http\Request  $request
+             * @param  string  $guard
+             * @return never
+             *
+             * @throws \RuntimeException
+             */
+            #[\Override]
+            public function fromRequest(Request $request, string $guard): never
+            {
+                throw new \RuntimeException('The pending credential does not validate.');
+            }
+
+            /**
+             * @param  \SineMacula\Laravel\Mfa\Context\PendingContext  $pending
+             * @return null
+             */
+            #[\Override]
+            public function revalidate(PendingContext $pending): null
+            {
+                return null;
+            }
+        };
+
+        $this->expectException(AssertionFailedError::class);
+        $this->expectExceptionMessage('must be refused with an AuthenticationException');
+
+        PendingSessionResolverContract::assertAnInvalidCredentialIsRefused($resolver, Request::create('/'), 'web');
+    }
+
+    /**
+     * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testRejectsAResolverThatAnswersAnInvalidCredential(): void
     {
@@ -90,6 +134,8 @@ final class PendingSessionResolverContractTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testRejectsAResolverWithoutCredentialsThatAnswersOne(): void
     {
@@ -102,6 +148,8 @@ final class PendingSessionResolverContractTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAcceptsAResolverThatDropsAnEndedSession(): void
     {
@@ -114,6 +162,8 @@ final class PendingSessionResolverContractTest extends TestCase
      * So a kit given a credential but no way to end its session fails.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testTheDefaultEndHookEndsNothing(): void
     {
@@ -127,6 +177,8 @@ final class PendingSessionResolverContractTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testRejectsAResolverThatRevalidatesAnEndedSession(): void
     {
@@ -140,6 +192,8 @@ final class PendingSessionResolverContractTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testRejectsAResolverThatRevalidatesAsAnotherSession(): void
     {
@@ -159,6 +213,8 @@ final class PendingSessionResolverContractTest extends TestCase
      * One of the same key.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testRejectsAResolverThatRevalidatesAsAnotherIdentityType(): void
     {
@@ -176,6 +232,8 @@ final class PendingSessionResolverContractTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testTheKitRejectsAResolverWithoutCredentialsThatAnswersOne(): void
     {
@@ -187,6 +245,8 @@ final class PendingSessionResolverContractTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testRejectsAResolverThatDropsAStandingSession(): void
     {
@@ -204,6 +264,8 @@ final class PendingSessionResolverContractTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testRejectsAResolverThatFindsNoSessionForAValidCredential(): void
     {
@@ -215,6 +277,8 @@ final class PendingSessionResolverContractTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testTheRevalidationCheckRejectsAResolverWithoutCredentialsThatAnswersOne(): void
     {

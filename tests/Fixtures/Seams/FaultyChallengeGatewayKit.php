@@ -33,6 +33,7 @@ final class FaultyChallengeGatewayKit extends TestCase
     /**
      * @return \SineMacula\Laravel\Mfa\Context\CallerContext
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     #[\Override]

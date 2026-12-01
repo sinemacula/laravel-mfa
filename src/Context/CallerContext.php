@@ -90,15 +90,16 @@ final readonly class CallerContext
     }
 
     /**
-     * A pending session wins over the guard's user, and an invalid pending
-     * credential throws so the request is refused rather than served as that
-     * user.
+     * A pending credential the request authenticates with wins over the guard's
+     * user, and a missing or invalid one throws so the request is refused
+     * rather than served as that user.
      *
      * @param  \Illuminate\Http\Request  $request
      * @param  ?string  $guard
      * @param  ?\Illuminate\Contracts\Container\Container  $container
      * @return self
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      * @throws \InvalidArgumentException
      */

@@ -64,6 +64,7 @@ final class RequestApplicationTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testACallerAndASignInOnTheSameGuardNameTheSameApplication(): void

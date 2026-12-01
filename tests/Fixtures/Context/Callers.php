@@ -29,6 +29,7 @@ final class Callers
      * @param  ?string  $guard
      * @return \SineMacula\Laravel\Mfa\Context\CallerContext
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public static function current(?string $guard = null): CallerContext
@@ -46,6 +47,7 @@ final class Callers
      * @param  string  $application
      * @return \SineMacula\Laravel\Mfa\Context\CallerContext
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public static function of(MultiFactorAuthenticatable $identity, string $application): CallerContext

@@ -77,6 +77,8 @@ final class MfaManagerLongRunningTest extends TestCase
      * seams; back on the booted one, it answers from there.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testADelegationAnswersFromTheCurrentApplication(): void
     {
@@ -192,6 +194,8 @@ final class MfaManagerLongRunningTest extends TestCase
      * read.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testTheManagersOwnFieldsKeepNothingOfACopy(): void
     {

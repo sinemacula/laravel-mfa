@@ -431,6 +431,8 @@ final class ConsecutiveRequestsTest extends TestCase
 
     /**
      * @return \Illuminate\Http\JsonResponse
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     private static function factorIds(): JsonResponse
     {
@@ -439,6 +441,8 @@ final class ConsecutiveRequestsTest extends TestCase
 
     /**
      * @return \Illuminate\Http\JsonResponse
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     private static function proofMethods(): JsonResponse
     {
@@ -448,6 +452,8 @@ final class ConsecutiveRequestsTest extends TestCase
     /**
      * @param  \Illuminate\Http\Request  $request
      * @return \Illuminate\Http\JsonResponse
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     private static function sent(Request $request): JsonResponse
     {
@@ -457,6 +463,8 @@ final class ConsecutiveRequestsTest extends TestCase
     /**
      * @param  \Illuminate\Http\Request  $request
      * @return \Illuminate\Http\JsonResponse
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     private static function removed(Request $request): JsonResponse
     {
@@ -518,6 +526,8 @@ final class ConsecutiveRequestsTest extends TestCase
     /**
      * @param  \Illuminate\Http\Request  $request
      * @return \Illuminate\Http\JsonResponse
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     private static function verified(Request $request): JsonResponse
     {
@@ -556,6 +566,8 @@ final class ConsecutiveRequestsTest extends TestCase
 
     /**
      * @return \Illuminate\Http\JsonResponse
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     private static function settings(): JsonResponse
     {

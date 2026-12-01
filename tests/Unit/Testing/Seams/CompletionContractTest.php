@@ -94,6 +94,7 @@ final class CompletionContractTest extends TestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testRejectsAStepUpThatAcceptsAResultOfAnotherBinding(): void
@@ -106,6 +107,8 @@ final class CompletionContractTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testRejectsAStepUpThatAcceptsAFailedResult(): void
     {
@@ -119,6 +122,7 @@ final class CompletionContractTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testRejectsASeamThatThrowsAnythingElse(): void
@@ -205,6 +209,7 @@ final class CompletionContractTest extends TestCase
     /**
      * @return \SineMacula\Laravel\Mfa\Context\CallerContext
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     #[\Override]

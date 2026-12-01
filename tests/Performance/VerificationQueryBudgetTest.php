@@ -89,6 +89,8 @@ final class VerificationQueryBudgetTest extends PerformanceContractTestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testATotpHitInALaterWindow(): void
     {
@@ -156,6 +158,8 @@ final class VerificationQueryBudgetTest extends PerformanceContractTestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testATotpSubmissionFromAThrottledAddress(): void
     {
@@ -289,6 +293,8 @@ final class VerificationQueryBudgetTest extends PerformanceContractTestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPasskeyHit(): void
     {

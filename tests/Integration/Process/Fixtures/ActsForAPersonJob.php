@@ -74,6 +74,7 @@ final class ActsForAPersonJob implements ShouldQueue
      * @param  \Illuminate\Contracts\Events\Dispatcher  $events
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \RuntimeException
      */
     public function handle(JobObservations $observations, Dispatcher $events): void
@@ -120,6 +121,8 @@ final class ActsForAPersonJob implements ShouldQueue
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     private function act(): void
     {

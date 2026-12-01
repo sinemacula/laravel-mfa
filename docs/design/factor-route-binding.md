@@ -49,7 +49,7 @@ credential the route uses, through the model's own lookup. It also records what 
 ## Failure / Edge Cases
 
 - A database failure propagates: a failing query is a server error, never a missing factor.
-- A pending credential the resolver refuses to validate propagates from the resolver, which reports it; it is not a
+- A pending credential the resolver refuses to validate propagates as its `AuthenticationException`; it is not a
   `404`.
 - The caller must be established before `SubstituteBindings` runs, as the binding reads it there. Laravel's middleware
   priority orders `auth` ahead of it. Any other middleware that establishes the credential must be placed ahead of it in

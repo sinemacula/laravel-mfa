@@ -176,6 +176,8 @@ final class CodeMessageWordingTest extends TestCase
      * A non-English fallback with no translation still sends the English.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnUntranslatedLocaleSendsTheEnglish(): void
     {
@@ -211,6 +213,8 @@ final class CodeMessageWordingTest extends TestCase
      *
      * @param  string  $line
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     #[DataProvider('linesLosingTheCode')]
     public function testALineLosingTheCodeDeliversTheEnglishWithIt(string $line): void
@@ -232,6 +236,8 @@ final class CodeMessageWordingTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testEveryPlaceholderGetsTheCode(): void
     {
@@ -249,6 +255,8 @@ final class CodeMessageWordingTest extends TestCase
      * Neither in its arguments nor its replacements, on either channel.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testTheCodeNeverReachesTheTranslator(): void
     {
@@ -322,6 +330,8 @@ final class CodeMessageWordingTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnExplicitMessageLocaleWins(): void
     {
@@ -344,6 +354,8 @@ final class CodeMessageWordingTest extends TestCase
      * A queue worker in another locale must render the message as it was sent.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testTheDefaultLocaleIsCaptured(): void
     {
@@ -382,6 +394,7 @@ final class CodeMessageWordingTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testAnEncryptedQueuedMessageRendersInItsLocaleOnTheWorker(): void

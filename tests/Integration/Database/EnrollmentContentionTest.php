@@ -170,6 +170,8 @@ final class EnrollmentContentionTest extends TestCase
     /**
      * @param  string  $grant
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     private function assertCompetingConfirmationIsLockedOut(string $grant): void
     {

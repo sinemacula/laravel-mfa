@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace SineMacula\Laravel\Mfa\Testing\Seams;
 
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Request;
 use PHPUnit\Framework\Assert;
 use SineMacula\Laravel\Mfa\Context\PendingContext;
@@ -11,9 +12,10 @@ use SineMacula\Laravel\Mfa\Contracts\PendingSessionResolver;
 use SineMacula\Laravel\Mfa\Proofs\ProofOwner;
 
 /**
- * What every `PendingSessionResolver` must guarantee: no pending credential
- * means no pending session, an invalid one throws rather than reads as none,
- * and a session that no longer stands does not revalidate.
+ * What every `PendingSessionResolver` must guarantee: a request that does not
+ * authenticate with a pending credential has no pending session, an invalid one
+ * throws rather than reads as none, and a session that no longer stands does
+ * not revalidate.
  *
  * @author      Ben Carey <bdmc@sinemacula.co.uk>
  * @copyright   2026 Sine Macula Limited
@@ -27,20 +29,24 @@ final class PendingSessionResolverContract
      * @param  \Illuminate\Http\Request  $request
      * @param  string  $guard
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public static function assertNoCredentialMeansNoPendingSession(PendingSessionResolver $resolver, Request $request, string $guard): void
     {
-        Assert::assertNull($resolver->fromRequest($request, $guard), 'A request carrying no pending credential must have no pending session.');
+        Assert::assertNull($resolver->fromRequest($request, $guard), 'A request not authenticating with a pending credential must have no pending session.');
     }
 
     /**
-     * Throws a `RuntimeException`. A resolver with no pending credentials is
-     * given `null` and must answer none for any request.
+     * Throws an `AuthenticationException`. A resolver with no pending
+     * credentials is given `null` and must answer none for any request.
      *
      * @param  \SineMacula\Laravel\Mfa\Contracts\PendingSessionResolver  $resolver
      * @param  ?\Illuminate\Http\Request  $request
      * @param  string  $guard
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public static function assertAnInvalidCredentialIsRefused(PendingSessionResolver $resolver, ?Request $request, string $guard): void
     {
@@ -50,9 +56,17 @@ final class PendingSessionResolverContract
             return;
         }
 
-        $message = 'A pending credential that does not validate must be refused by throwing, not answered.';
+        $message = 'A pending credential that does not validate must be refused with an AuthenticationException, not answered.';
 
-        SeamAssert::refusesByThrowing(static fn () => $resolver->fromRequest($request, $guard), $message);
+        try {
+            $resolver->fromRequest($request, $guard);
+        } catch (\Throwable $exception) {
+            Assert::assertInstanceOf(AuthenticationException::class, $exception, $message);
+
+            return;
+        }
+
+        Assert::fail($message);
     }
 
     /**
@@ -65,6 +79,8 @@ final class PendingSessionResolverContract
      * @param  string  $guard
      * @param  \Closure(\SineMacula\Laravel\Mfa\Context\PendingContext): void  $end
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public static function assertAnEndedSessionDoesNotRevalidate(PendingSessionResolver $resolver, ?Request $request, string $guard, \Closure $end): void
     {

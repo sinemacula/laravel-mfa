@@ -86,6 +86,7 @@ final class ConfiguredFreshnessGateTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testAnUnknownOperationIsNeverFresh(): void
@@ -102,6 +103,7 @@ final class ConfiguredFreshnessGateTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testAPendingSessionIsNeverFresh(): void
@@ -143,6 +145,7 @@ final class ConfiguredFreshnessGateTest extends TestCase
      * @param  bool  $active
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     #[DataProvider('identitiesNotServed')]
@@ -168,6 +171,7 @@ final class ConfiguredFreshnessGateTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testAnIdentityTheBoundResolverFindsInactiveIsNeverFresh(): void
@@ -199,6 +203,7 @@ final class ConfiguredFreshnessGateTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testANameThatIsNotAnOperationsIsNeverFresh(): void
@@ -219,6 +224,7 @@ final class ConfiguredFreshnessGateTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testThePackagesOperationsAreFreshForFifteenMinutes(): void
@@ -239,6 +245,7 @@ final class ConfiguredFreshnessGateTest extends TestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testTheStricterSettingAppliesBothWays(): void
@@ -263,6 +270,7 @@ final class ConfiguredFreshnessGateTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testAnApplicationsEntryReplacesThePackagesDefault(): void
@@ -282,6 +290,7 @@ final class ConfiguredFreshnessGateTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testFreshnessAddsNoneOfTheSignInsRequirement(): void
@@ -310,6 +319,7 @@ final class ConfiguredFreshnessGateTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testTheCallersPartsAreAddedToTheConfiguredOnes(): void
@@ -326,6 +336,7 @@ final class ConfiguredFreshnessGateTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testAFreshWeakerProofNeverRefreshesAnOldStrongerOne(): void
@@ -349,6 +360,7 @@ final class ConfiguredFreshnessGateTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testAFreshFirstFactorNeverStandsInForAnAdditionalFactor(): void
@@ -367,6 +379,7 @@ final class ConfiguredFreshnessGateTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testRefreshingTheSessionNeverRenewsFreshness(): void
@@ -394,6 +407,7 @@ final class ConfiguredFreshnessGateTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testASessionWithNoRecordIsNotFresh(): void
@@ -414,6 +428,7 @@ final class ConfiguredFreshnessGateTest extends TestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testAnUnboundedCallerRequirementIsRefused(): void
@@ -428,6 +443,7 @@ final class ConfiguredFreshnessGateTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testAResolvedFirstFactorCountsOnlyWhenTheStoreHoldsNone(): void
@@ -454,6 +470,7 @@ final class ConfiguredFreshnessGateTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testAResolvedFirstFactorIsJudgedWithEveryRecordedProof(): void
@@ -486,6 +503,7 @@ final class ConfiguredFreshnessGateTest extends TestCase
      * @param  \Closure(\Tests\Fixtures\Requirements\SignInProofs): ?\SineMacula\Laravel\Mfa\Proofs\Proof  $firstFactor
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     #[DataProvider('untrustedFirstFactors')]
@@ -504,6 +522,7 @@ final class ConfiguredFreshnessGateTest extends TestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testAResolvedFirstFactorNeedsASignIn(): void
