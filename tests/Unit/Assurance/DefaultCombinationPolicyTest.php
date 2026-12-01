@@ -762,6 +762,135 @@ final class DefaultCombinationPolicyTest extends TestCase
     }
 
     /**
+     * @return iterable<string, array{
+     *     list<\SineMacula\Laravel\Mfa\Proofs\Proof>,
+     *     list<\SineMacula\Laravel\Mfa\Enums\RequirementPart>,
+     *     list<\SineMacula\Laravel\Mfa\Enums\RequirementPart>,
+     * }>
+     */
+    public static function provideUnrestrictedMultifactor(): iterable
+    {
+        $both = [RequirementPart::MULTIFACTOR, RequirementPart::UNRESTRICTED];
+
+        yield 'SMS after a password' => [[SessionProofs::password(), SessionProofs::sms()], [RequirementPart::MULTIFACTOR], [RequirementPart::UNRESTRICTED]];
+        yield 'TOTP after a password' => [[SessionProofs::password(), SessionProofs::totp()], $both, []];
+        yield 'SMS and TOTP after a password' => [[SessionProofs::password(), SessionProofs::sms(), SessionProofs::totp()], $both, []];
+        yield 'SMS after a verified passkey' => [[SessionProofs::passkeySignIn(SessionProofs::verified()), SessionProofs::sms()], $both, []];
+        yield 'nothing after a password' => [[SessionProofs::password()], [], $both];
+    }
+
+    /**
+     * SMS still meets the multifactor part, but not the requirement.
+     *
+     * @param  list<\SineMacula\Laravel\Mfa\Proofs\Proof>  $proofs
+     * @param  list<\SineMacula\Laravel\Mfa\Enums\RequirementPart>  $met
+     * @param  list<\SineMacula\Laravel\Mfa\Enums\RequirementPart>  $unmet
+     * @return void
+     */
+    #[DataProvider('provideUnrestrictedMultifactor')]
+    public function testUnrestrictedRefusesARestrictedCombination(array $proofs, array $met, array $unmet): void
+    {
+        $evaluation = $this->evaluate(Requirement::none()->withMultifactor()->withUnrestricted(), ...$proofs);
+
+        self::assertSame($met, $evaluation->met);
+        self::assertSame($unmet, $evaluation->unmet);
+    }
+
+    /**
+     * @return void
+     */
+    public function testUnrestrictedAskedAloneNeedsAnUnrestrictedCombination(): void
+    {
+        $requirement = Requirement::none()->withUnrestricted();
+
+        self::assertTrue($this->evaluate($requirement, SessionProofs::password())->meetsRequirement());
+        self::assertTrue($this->evaluate($requirement, SessionProofs::emailCode())->meetsRequirement());
+        self::assertTrue($this->evaluate($requirement, SessionProofs::externalProvider(), SessionProofs::email())->meetsRequirement());
+        self::assertFalse($this->evaluate($requirement, SessionProofs::phoneCode())->meetsRequirement());
+        self::assertFalse($this->evaluate($requirement)->meetsRequirement());
+    }
+
+    /**
+     * The minimum level is judged on unrestricted combinations too.
+     *
+     * @return void
+     */
+    public function testUnrestrictedAppliesToEveryOtherPart(): void
+    {
+        $requirement = Requirement::none()->withMinimumLevel(AssuranceLevel::AAL2)->withUnrestricted();
+
+        $restricted = $this->evaluate($requirement, SessionProofs::password(), SessionProofs::sms());
+        $other      = $this->evaluate($requirement, SessionProofs::password(), SessionProofs::sms(), SessionProofs::totp());
+
+        self::assertSame([RequirementPart::UNRESTRICTED], $restricted->unmet);
+        self::assertTrue($other->meetsRequirement());
+    }
+
+    /**
+     * A passkey that did not verify the person is no multi-factor
+     * authenticator, so the SMS code after it is still relied on.
+     *
+     * @return void
+     */
+    public function testSmsAfterAnUnverifiedPasskeyIsRestricted(): void
+    {
+        $requirement = Requirement::none()->withAdditionalVerification()->withUnrestricted();
+
+        $evaluation = $this->evaluate($requirement, SessionProofs::passkeySignIn(SessionProofs::unverified()), SessionProofs::sms());
+
+        self::assertSame([RequirementPart::ADDITIONAL_VERIFICATION], $evaluation->met);
+        self::assertSame([RequirementPart::UNRESTRICTED], $evaluation->unmet);
+    }
+
+    /**
+     * A fresh SMS meets a fresh multifactor part; the unrestricted evidence
+     * must be as fresh.
+     *
+     * @return void
+     */
+    public function testUnrestrictedEvidenceIsHeldToTheOtherPartsAge(): void
+    {
+        $requirement = Requirement::none()->withMultifactor(self::FRESH)->withUnrestricted();
+
+        $evaluation = $this->evaluate($requirement, SessionProofs::password(self::TWO_HOURS), SessionProofs::totp(self::TWO_HOURS), SessionProofs::sms());
+
+        self::assertSame([RequirementPart::MULTIFACTOR], $evaluation->met);
+        self::assertSame([RequirementPart::UNRESTRICTED], $evaluation->unmet);
+    }
+
+    /**
+     * Its own maximum age bounds the other parts' unrestricted evidence.
+     *
+     * @return void
+     */
+    public function testUnrestrictedHoldsTheOtherPartsToItsOwnAge(): void
+    {
+        $requirement = Requirement::none()->withMultifactor()->withUnrestricted(self::FRESH);
+
+        $old   = $this->evaluate($requirement, SessionProofs::password(self::TWO_HOURS), SessionProofs::totp(self::TWO_HOURS));
+        $fresh = $this->evaluate($requirement, SessionProofs::password(self::TWO_HOURS), SessionProofs::totp());
+
+        self::assertSame([RequirementPart::UNRESTRICTED], $old->unmet);
+        self::assertTrue($fresh->meetsRequirement());
+    }
+
+    /**
+     * The fresh SMS holds multifactor longer than the older TOTP holds the
+     * unrestricted part.
+     *
+     * @return void
+     */
+    public function testAnUnrestrictedRequirementLapsesWithItsUnrestrictedEvidence(): void
+    {
+        $requirement = Requirement::none()->withMultifactor(self::FRESH)->withUnrestricted();
+
+        $evaluation = $this->evaluate($requirement, SessionProofs::password(self::TWO_HOURS), SessionProofs::totp(300), SessionProofs::sms());
+
+        self::assertTrue($evaluation->meetsRequirement());
+        self::assertEquals(SessionProofs::now()->addSeconds(self::FRESH - 300), $evaluation->metUntil);
+    }
+
+    /**
      * @param  \SineMacula\Laravel\Mfa\Requirements\Requirement  $requirement
      * @param  \SineMacula\Laravel\Mfa\Proofs\Proof  ...$proofs
      * @return \SineMacula\Laravel\Mfa\Assurance\Evaluation

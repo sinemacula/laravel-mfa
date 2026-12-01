@@ -29,6 +29,7 @@ final class RequirementPartTest extends TestCase
             'MULTIFACTOR'             => 'multifactor',
             'MINIMUM_LEVEL'           => 'minimum_level',
             'PHISHING_RESISTANCE'     => 'phishing_resistance',
+            'UNRESTRICTED'            => 'unrestricted',
         ], array_column(RequirementPart::cases(), 'value', 'name'));
     }
 }

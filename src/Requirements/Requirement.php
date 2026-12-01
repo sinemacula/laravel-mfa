@@ -146,6 +146,21 @@ final readonly class Requirement implements \JsonSerializable, Arrayable
     }
 
     /**
+     * Every other part asked met without a restricted authenticator, within the
+     * shorter of the two maximum ages; asked alone, any combination without
+     * one.
+     *
+     * @param  ?int  $maxAge
+     * @return self
+     *
+     * @throws \InvalidArgumentException
+     */
+    public function withUnrestricted(?int $maxAge = null): self
+    {
+        return $this->with(RequirementPart::UNRESTRICTED, $maxAge);
+    }
+
+    /**
      * @param  \SineMacula\Laravel\Mfa\Enums\RequirementPart  $part
      * @return bool
      */

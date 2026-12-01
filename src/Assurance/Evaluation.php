@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Support\Arrayable;
 use SineMacula\Laravel\Mfa\Enums\AssuranceLevel;
 use SineMacula\Laravel\Mfa\Enums\RequirementPart;
+use SineMacula\Laravel\Mfa\Requirements\Requirement;
 
 /**
  * What a session's proofs add up to. Accepted, multifactor and level are
@@ -103,6 +104,29 @@ final readonly class Evaluation implements \JsonSerializable, Arrayable
     }
 
     /**
+     * Refuse an evaluation that does not list each part of the requirement as
+     * met or unmet, or lists another, so a policy unaware of a part fails
+     * closed.
+     *
+     * @param  \SineMacula\Laravel\Mfa\Requirements\Requirement  $requirement
+     * @return void
+     *
+     * @throws \InvalidArgumentException
+     */
+    public function assertJudges(Requirement $requirement): void
+    {
+        $judged = array_column([...$this->met, ...$this->unmet], 'value');
+        $asked  = array_column($requirement->parts(), 'value');
+
+        sort($judged);
+        sort($asked);
+
+        if ($judged !== $asked) {
+            throw new \InvalidArgumentException(sprintf('The evaluation judges [%s] but the requirement asks [%s].', implode(', ', $judged), implode(', ', $asked)));
+        }
+    }
+
+    /**
      * @return array{accepted: bool, multifactor: bool, level: string, phishing_resistant: bool, restricted: bool, amr: list<string>, met: list<string>, unmet: list<string>}
      */
     #[\Override]
@@ -165,6 +189,7 @@ final readonly class Evaluation implements \JsonSerializable, Arrayable
                 RequirementPart::MULTIFACTOR             => $this->multifactor,
                 RequirementPart::MINIMUM_LEVEL           => $this->level !== AssuranceLevel::UNCLASSIFIED,
                 RequirementPart::PHISHING_RESISTANCE     => $this->phishingResistant,
+                RequirementPart::UNRESTRICTED            => true,
             };
 
             if (!$possible) {

@@ -45,6 +45,7 @@ final class RequirementTest extends TestCase
     public function testEachPartIsAskedWithItsOwnMaximumAge(): void
     {
         $requirement = Requirement::none()
+            ->withUnrestricted(120)
             ->withPhishingResistance()
             ->withMinimumLevel(AssuranceLevel::AAL2, 600)
             ->withMultifactor(300)
@@ -58,6 +59,7 @@ final class RequirementTest extends TestCase
         self::assertSame(600, $requirement->maxAge(RequirementPart::MINIMUM_LEVEL));
         self::assertNull($requirement->maxAge(RequirementPart::PHISHING_RESISTANCE));
         self::assertTrue($requirement->asks(RequirementPart::PHISHING_RESISTANCE));
+        self::assertSame(120, $requirement->maxAge(RequirementPart::UNRESTRICTED));
     }
 
     /**
@@ -169,6 +171,8 @@ final class RequirementTest extends TestCase
             [$none->withMinimumLevel(AssuranceLevel::AAL1, 60), $none->withMinimumLevel(AssuranceLevel::AAL2, 600)],
             $none->withMinimumLevel(AssuranceLevel::AAL2, 60),
         ];
+        yield 'unrestricted asked by either' => [[$none->withMultifactor(), $none->withUnrestricted()], $none->withMultifactor()->withUnrestricted()];
+        yield 'the shorter unrestricted age' => [[$none->withUnrestricted(600), $none->withUnrestricted(300)], $none->withUnrestricted(300)];
         yield 'a level over none' => [[$none->withMultifactor(), $none->withMinimumLevel(AssuranceLevel::AAL1)], $none->withMultifactor()->withMinimumLevel(AssuranceLevel::AAL1)];
         yield 'five sources' => [
             [
@@ -247,7 +251,12 @@ final class RequirementTest extends TestCase
      */
     public function testARequirementRoundTrips(): void
     {
-        $requirement = Requirement::none()->withAdditionalVerification()->withMultifactor(300)->withMinimumLevel(AssuranceLevel::AAL3, 60)->withPhishingResistance(30);
+        $requirement = Requirement::none()
+            ->withAdditionalVerification()
+            ->withMultifactor(300)
+            ->withMinimumLevel(AssuranceLevel::AAL3, 60)
+            ->withPhishingResistance(30)
+            ->withUnrestricted(30);
 
         /** @var array<string, mixed> $decoded */
         $decoded = json_decode((string) json_encode($requirement), true);
@@ -256,6 +265,7 @@ final class RequirementTest extends TestCase
         self::assertEquals($requirement, Requirement::fromArray($decoded));
         self::assertEquals(Requirement::none(), Requirement::fromArray([]));
         self::assertEquals(Requirement::none()->withMultifactor(), Requirement::fromArray(['multifactor' => []]));
+        self::assertSame(['unrestricted' => ['max_age' => null]], Requirement::none()->withUnrestricted()->toArray());
     }
 
     /**

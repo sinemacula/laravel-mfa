@@ -25,4 +25,8 @@ enum RequirementPart: string
 
     // A phishing-resistant proof
     case PHISHING_RESISTANCE = 'phishing_resistance';
+
+    // Every other part met without relying on a restricted authenticator, such
+    // as an SMS code
+    case UNRESTRICTED = 'unrestricted';
 }
