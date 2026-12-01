@@ -154,6 +154,7 @@ final class KeyRotationTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Random\RandomException
      */
     public function testAnOutstandingCodeEndsWithTheKeyItWasSentUnder(): void
@@ -191,6 +192,7 @@ final class KeyRotationTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Random\RandomException
      */
     public function testTheIdentitySendCapOutlivesARotation(): void
@@ -219,6 +221,7 @@ final class KeyRotationTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Random\RandomException
      */
     public function testAnIdentityLockoutOutlivesARotation(): void
@@ -246,6 +249,7 @@ final class KeyRotationTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Random\RandomException
      */
     public function testAFactorLockoutOutlivesARotation(): void
@@ -274,6 +278,7 @@ final class KeyRotationTest extends TestCase
      *
      * @return array{0: \Tests\Fixtures\Identities\TestUser, 1: \SineMacula\Laravel\Mfa\Models\Factor}
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Random\RandomException
      */
     private function failTwiceThenRotate(): array

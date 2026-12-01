@@ -65,6 +65,8 @@ final class TotpLifecycleTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testSuccessfulVerificationRecordsTheAcceptedStep(): void
     {
@@ -79,6 +81,8 @@ final class TotpLifecycleTest extends TestCase
      * A replay counts as a failed attempt.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testTheSameCodeIsRefusedAtTheSecondVerification(): void
     {
@@ -99,6 +103,8 @@ final class TotpLifecycleTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testACodeForAnEarlierStepIsRefusedAfterALaterOne(): void
     {
@@ -111,6 +117,8 @@ final class TotpLifecycleTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testTheConfirmingCodeIsRefusedAtTheNextVerification(): void
     {
@@ -127,6 +135,8 @@ final class TotpLifecycleTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testSuccessfulVerificationIsVerified(): void
     {
@@ -137,6 +147,8 @@ final class TotpLifecycleTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testSuccessfulVerificationRecordsAProof(): void
     {
@@ -153,6 +165,8 @@ final class TotpLifecycleTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testSuccessfulVerificationStampsFactorLastUse(): void
     {
@@ -168,6 +182,8 @@ final class TotpLifecycleTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testSuccessfulVerificationDispatchesVerifiedEvent(): void
     {
@@ -190,6 +206,8 @@ final class TotpLifecycleTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testFailedVerificationIncrementsAttemptsAndFiresFailureEvent(): void
     {
@@ -213,6 +231,8 @@ final class TotpLifecycleTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testThresholdCrossingRecordsConfiguredAttemptsCount(): void
     {
@@ -223,6 +243,8 @@ final class TotpLifecycleTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testThresholdCrossingLocksTheFactorUntilAFutureTime(): void
     {
@@ -237,6 +259,8 @@ final class TotpLifecycleTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testVerifyingAfterLockoutFails(): void
     {
@@ -247,6 +271,8 @@ final class TotpLifecycleTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testVerifyingAfterLockoutDispatchesLockedFailure(): void
     {
@@ -266,6 +292,8 @@ final class TotpLifecycleTest extends TestCase
      * A resend endpoint must never act as a free unlock.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAskingForACodePreservesAttemptsAfterLockout(): void
     {
@@ -280,6 +308,8 @@ final class TotpLifecycleTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAskingForACodePreservesTheLockoutEndAfterLockout(): void
     {
@@ -300,6 +330,8 @@ final class TotpLifecycleTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAskingForACodeKeepsFactorLockedAfterLockout(): void
     {
@@ -352,6 +384,8 @@ final class TotpLifecycleTest extends TestCase
      * A TOTP factor locked out by failed attempts.
      *
      * @return \SineMacula\Laravel\Mfa\Models\Factor
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     private function enrollAndBurnAttempts(): Factor
     {

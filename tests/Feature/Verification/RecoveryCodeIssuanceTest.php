@@ -87,6 +87,8 @@ final class RecoveryCodeIssuanceTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAFreshSessionAtTheLevelIsIssuedASet(): void
     {
@@ -104,6 +106,8 @@ final class RecoveryCodeIssuanceTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testASetIsHashedBeforeTheLockIsTaken(): void
     {
@@ -128,6 +132,8 @@ final class RecoveryCodeIssuanceTest extends TestCase
      * Nothing is drawn or replaced.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testASessionNotFreshIsRefused(): void
     {
@@ -144,6 +150,8 @@ final class RecoveryCodeIssuanceTest extends TestCase
      * With the same reason.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testASessionBelowTheLevelIsRefused(): void
     {
@@ -158,6 +166,8 @@ final class RecoveryCodeIssuanceTest extends TestCase
      * The level is the application's.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testALowerLevelIsMetByLess(): void
     {
@@ -180,6 +190,8 @@ final class RecoveryCodeIssuanceTest extends TestCase
      * fresh.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnEmailStepUpDoesNotReachTheDefaultLevel(): void
     {
@@ -199,6 +211,8 @@ final class RecoveryCodeIssuanceTest extends TestCase
      * Even one that allows every action.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPendingSessionIsServedNothing(): void
     {
@@ -214,6 +228,8 @@ final class RecoveryCodeIssuanceTest extends TestCase
      * Nobody at all is refused as not found.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testNoSignInIsRefused(): void
     {
@@ -231,6 +247,8 @@ final class RecoveryCodeIssuanceTest extends TestCase
      * Before the lock the bound factor change gate is never asked.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testFreshnessIsJudgedUnderTheLockOnly(): void
     {
@@ -248,6 +266,8 @@ final class RecoveryCodeIssuanceTest extends TestCase
      * Refused with the gate's reason.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testABoundGatesRefusalKeepsTheOldSet(): void
     {
@@ -274,6 +294,8 @@ final class RecoveryCodeIssuanceTest extends TestCase
      * With the requirement the application configures for the operation.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testABoundGateIsHandedTheSignInAndTheConfiguredRequirement(): void
     {
@@ -294,6 +316,8 @@ final class RecoveryCodeIssuanceTest extends TestCase
      * Whatever the gate says of it.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testASignInThatChangesIsRefused(): void
     {
@@ -310,6 +334,8 @@ final class RecoveryCodeIssuanceTest extends TestCase
      * that replaced it.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testASignInReplacedAfterItIsCheckedLendsItsSuccessorsLevelToNothing(): void
     {
@@ -324,6 +350,8 @@ final class RecoveryCodeIssuanceTest extends TestCase
      * Each leaves the old set in place.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testThePackagesOwnReasonsAreAnswers(): void
     {
@@ -346,6 +374,8 @@ final class RecoveryCodeIssuanceTest extends TestCase
      * Nothing is stored.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnInactivePersonIsRefused(): void
     {
@@ -396,6 +426,8 @@ final class RecoveryCodeIssuanceTest extends TestCase
      * intact and working.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAFreshnessGatesOwnRefusalPropagatesAndRollsBack(): void
     {
@@ -415,6 +447,8 @@ final class RecoveryCodeIssuanceTest extends TestCase
      * At every call, before the lock and under it.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testACombinationPolicysOwnRefusalPropagatesAndRollsBack(): void
     {
@@ -481,6 +515,8 @@ final class RecoveryCodeIssuanceTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnOuterTransactionDefersTheEventToItsCommit(): void
     {
@@ -506,6 +542,8 @@ final class RecoveryCodeIssuanceTest extends TestCase
      *
      * @param  array<string, mixed>  $settings
      * @return \Tests\Fixtures\Identities\TestUser
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     private function steppedUpPerson(array $settings = []): TestUser
     {
@@ -545,6 +583,8 @@ final class RecoveryCodeIssuanceTest extends TestCase
      * Refused as not fresh, leaving what was there.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     private function assertRefused(): void
     {

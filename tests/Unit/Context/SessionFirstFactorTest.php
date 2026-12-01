@@ -116,6 +116,7 @@ final class SessionFirstFactorTest extends TestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testABindingOfTheCurrentSignInHasItsFirstFactor(): void
@@ -140,6 +141,7 @@ final class SessionFirstFactorTest extends TestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testABindingOfThePendingSessionHasItsFirstFactor(): void
@@ -167,6 +169,7 @@ final class SessionFirstFactorTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testAPendingFirstFactorMustStillCount(): void
@@ -206,6 +209,7 @@ final class SessionFirstFactorTest extends TestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testAPendingSessionNeverReachesAnActiveSignIn(): void
@@ -286,6 +290,7 @@ final class SessionFirstFactorTest extends TestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testABindingOfAReplacedSignInHasNoFirstFactor(): void
@@ -343,6 +348,7 @@ final class SessionFirstFactorTest extends TestCase
     /**
      * @return ?\SineMacula\Laravel\Mfa\Context\PendingContext
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     private function pendingOfTheRequest(): ?PendingContext

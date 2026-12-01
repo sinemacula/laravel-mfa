@@ -78,6 +78,8 @@ final class EnrollmentEventSignInTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testABootstrapEnrollmentNamesThePendingSignIn(): void
     {
@@ -97,6 +99,8 @@ final class EnrollmentEventSignInTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnExpiredBootstrapEnrollmentNamesThePendingSignIn(): void
     {
@@ -114,6 +118,8 @@ final class EnrollmentEventSignInTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnAbandonedBootstrapEnrollmentNamesThePendingSignIn(): void
     {
@@ -130,6 +136,8 @@ final class EnrollmentEventSignInTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAResentCodeAndACancelNameThePendingSignIn(): void
     {

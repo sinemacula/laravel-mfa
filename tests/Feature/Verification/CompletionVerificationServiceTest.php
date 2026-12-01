@@ -120,6 +120,8 @@ final class CompletionVerificationServiceTest extends TestCase
      * So the middleware's read passes with no write by the verification itself.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testTheDefaultSeamsRecordTheProof(): void
     {
@@ -155,6 +157,8 @@ final class CompletionVerificationServiceTest extends TestCase
      *
      * @param  string  $route
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     #[DataProvider('routes')]
     public function testASeamsRefusalRollsEverythingBack(string $route): void
@@ -188,6 +192,8 @@ final class CompletionVerificationServiceTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testACodeARefusalRolledBackStillAnswers(): void
     {
@@ -259,6 +265,8 @@ final class CompletionVerificationServiceTest extends TestCase
      * A still-pending completion is a success.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testACompletionReachesTheCaller(): void
     {
@@ -285,6 +293,8 @@ final class CompletionVerificationServiceTest extends TestCase
      * reads.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testACompletionIsHandedTheCallerAndItsClient(): void
     {
@@ -317,6 +327,8 @@ final class CompletionVerificationServiceTest extends TestCase
      * Requirement parts add up across two verifications of one session.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testARequirementIsEvaluatedAgainAfterEachProof(): void
     {
@@ -344,6 +356,8 @@ final class CompletionVerificationServiceTest extends TestCase
      * the caller gets it.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAStepUpIsEvaluatedAgainstTheActiveTenantsRequirement(): void
     {
@@ -368,6 +382,8 @@ final class CompletionVerificationServiceTest extends TestCase
      * The new proof is handed over even when it still falls short.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPendingSessionsEarlierProofsCount(): void
     {
@@ -389,6 +405,8 @@ final class CompletionVerificationServiceTest extends TestCase
      * Proofs of another generation or dated in the future do not count.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPendingSessionsStaleProofsAreDropped(): void
     {
@@ -420,6 +438,8 @@ final class CompletionVerificationServiceTest extends TestCase
      *
      * @param  string  $route
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     #[DataProvider('routes')]
     public function testAPendingFirstFactorOfAnotherGenerationIsRefused(string $route): void
@@ -451,6 +471,8 @@ final class CompletionVerificationServiceTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPendingFirstFactorDatedInTheFutureIsRefused(): void
     {
@@ -507,6 +529,8 @@ final class CompletionVerificationServiceTest extends TestCase
      * Kept for the failure's event; the refusal still rolls back.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPasskeysChallengeSurvivesASeamsRefusal(): void
     {
@@ -529,6 +553,8 @@ final class CompletionVerificationServiceTest extends TestCase
      * The gateway names none.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAFailedAssertionReportsNoChallenge(): void
     {
@@ -545,6 +571,8 @@ final class CompletionVerificationServiceTest extends TestCase
      * Even when the older proof makes the session's answer accepted.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnOlderAcceptedProofDoesNotExcuseANewOne(): void
     {
@@ -567,6 +595,8 @@ final class CompletionVerificationServiceTest extends TestCase
      * evaluation's own values stay separate.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testTheResultsAmrLeavesOutMfa(): void
     {
@@ -586,6 +616,8 @@ final class CompletionVerificationServiceTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testACustomDriversReplayIsReported(): void
     {
@@ -605,6 +637,8 @@ final class CompletionVerificationServiceTest extends TestCase
      * observes nothing.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testObservedPropertiesAreHonest(): void
     {
@@ -643,6 +677,8 @@ final class CompletionVerificationServiceTest extends TestCase
      * factor's last use.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testARecoveryCodesProofIsOfItsOwnKind(): void
     {
@@ -673,6 +709,8 @@ final class CompletionVerificationServiceTest extends TestCase
      * caller gets.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testABoundSeamReplacesTheStore(): void
     {
@@ -694,6 +732,8 @@ final class CompletionVerificationServiceTest extends TestCase
      * Whether the sign-in is pending decides the seam, never the purpose.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnActiveSignInVerifyingForSignInIsHandedToTheStepUp(): void
     {
@@ -718,6 +758,8 @@ final class CompletionVerificationServiceTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPendingSignInIsHandedToTheCompletion(): void
     {

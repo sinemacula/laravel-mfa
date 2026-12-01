@@ -104,6 +104,8 @@ final class FailureReasonsVerificationServiceTest extends TestCase
      * Without an MFA-capable person nothing is served or reported.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAGuestIsNotFound(): void
     {
@@ -117,6 +119,8 @@ final class FailureReasonsVerificationServiceTest extends TestCase
      * Same answer and same report.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAMissingAndAForeignFactorAreIndistinguishable(): void
     {
@@ -145,6 +149,8 @@ final class FailureReasonsVerificationServiceTest extends TestCase
      * Nothing is delivered to the other person and nothing is spent.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testASendForAMissingOrForeignFactorSendsNothing(): void
     {
@@ -168,6 +174,8 @@ final class FailureReasonsVerificationServiceTest extends TestCase
      * Neither a string nor an integer.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnUnusableIdIsNotFound(): void
     {
@@ -180,6 +188,8 @@ final class FailureReasonsVerificationServiceTest extends TestCase
      * PostgreSQL would refuse to compare the id with an integer key.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testANonIntegerIdOnAnIntegerKeyIsNotFound(): void
     {
@@ -198,6 +208,8 @@ final class FailureReasonsVerificationServiceTest extends TestCase
      * Reported as one that never existed.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAFactorVanishedUnderTheLockIsNotFound(): void
     {
@@ -221,6 +233,8 @@ final class FailureReasonsVerificationServiceTest extends TestCase
      * Reported and counted nowhere.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnInactiveIdentityIsRefused(): void
     {
@@ -241,6 +255,8 @@ final class FailureReasonsVerificationServiceTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPendingFactorIsNotConfirmed(): void
     {
@@ -256,6 +272,8 @@ final class FailureReasonsVerificationServiceTest extends TestCase
      * Nothing is sent, checked or counted.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testATypeOffIsRefusedOnEveryRoute(): void
     {
@@ -286,6 +304,8 @@ final class FailureReasonsVerificationServiceTest extends TestCase
      * stored.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testATypeOffUnderTheLockIsRefused(): void
     {
@@ -305,6 +325,8 @@ final class FailureReasonsVerificationServiceTest extends TestCase
      * With no first factor known nothing is accepted.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAFactorNotAcceptedIsRefused(): void
     {
@@ -323,6 +345,8 @@ final class FailureReasonsVerificationServiceTest extends TestCase
      * Before any hash is checked.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testARecoveryCodeWithNoFirstFactorIsRefused(): void
     {
@@ -371,6 +395,8 @@ final class FailureReasonsVerificationServiceTest extends TestCase
      * @param  ?\SineMacula\Laravel\Mfa\Enums\Purpose  $purpose
      * @param  bool  $pending
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     #[DataProvider('refusedPurposes')]
     public function testARefusedPurposeSpendsNothing(?Purpose $purpose, bool $pending): void
@@ -392,6 +418,8 @@ final class FailureReasonsVerificationServiceTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testARecoveryCodeForAnEnrollmentIsNotAccepted(): void
     {
@@ -410,6 +438,8 @@ final class FailureReasonsVerificationServiceTest extends TestCase
      * With the time it lifts, counting nothing.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testATimedLockoutCarriesItsTime(): void
     {
@@ -430,6 +460,8 @@ final class FailureReasonsVerificationServiceTest extends TestCase
      * failure.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAFactorAtTheCeilingIsLockedWithNoTime(): void
     {
@@ -447,6 +479,8 @@ final class FailureReasonsVerificationServiceTest extends TestCase
      * A usable factor can still recover the identity.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnIdentityAtTheCeilingBlocksRecoveryCodesOnly(): void
     {
@@ -472,6 +506,8 @@ final class FailureReasonsVerificationServiceTest extends TestCase
      * One code is spent and the identity's run ends; the factor stays disabled.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testARecoveryCodeRedeemsWhenTheOnlyFactorIsDisabled(): void
     {
@@ -494,6 +530,8 @@ final class FailureReasonsVerificationServiceTest extends TestCase
      * codes; one that does not spends nothing.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testOneSetIsSharedAcrossTheApplicationsThatAcceptRecoveryCodes(): void
     {
@@ -535,6 +573,8 @@ final class FailureReasonsVerificationServiceTest extends TestCase
      * In the lockout's own words, timed or at the ceiling.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testARecoveryCodeRefusedByALockoutSaysWhy(): void
     {
@@ -567,6 +607,8 @@ final class FailureReasonsVerificationServiceTest extends TestCase
      * what was tried.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAThrottledAddressCarriesItsTime(): void
     {
@@ -596,6 +638,8 @@ final class FailureReasonsVerificationServiceTest extends TestCase
      * Counted nowhere.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testARecoveryCodeWithNoFactorIsRefused(): void
     {
@@ -610,6 +654,8 @@ final class FailureReasonsVerificationServiceTest extends TestCase
      * On every route, counted once.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAWrongCodeIsInvalidAndCounted(): void
     {
@@ -641,6 +687,8 @@ final class FailureReasonsVerificationServiceTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnExpiredOrSpentChallengeIsExpiredAndCounted(): void
     {
@@ -664,6 +712,8 @@ final class FailureReasonsVerificationServiceTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAChallengeOutOfAttemptsIsExpiredAndCounted(): void
     {
@@ -683,6 +733,8 @@ final class FailureReasonsVerificationServiceTest extends TestCase
      * A used code, TOTP step or assertion; a wrong TOTP code stays invalid.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAReplayIsReplayedAndCounted(): void
     {
@@ -715,6 +767,8 @@ final class FailureReasonsVerificationServiceTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAMatchedStepAfterALaterOneIsReplayed(): void
     {
@@ -729,6 +783,8 @@ final class FailureReasonsVerificationServiceTest extends TestCase
      * Counted so it cannot be used to guess for free.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnUnknownChallengeIsNotFoundAndCounted(): void
     {
@@ -753,6 +809,8 @@ final class FailureReasonsVerificationServiceTest extends TestCase
      * Nothing is checked or counted.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testASubmissionOfTheWrongKindIsNotFound(): void
     {
@@ -790,6 +848,8 @@ final class FailureReasonsVerificationServiceTest extends TestCase
      * neither reaches a proof.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPasskeysCeremonyChecksHoldUnderTheLock(): void
     {
@@ -812,6 +872,8 @@ final class FailureReasonsVerificationServiceTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnUnavailableGatewayCountsNothing(): void
     {
@@ -840,6 +902,8 @@ final class FailureReasonsVerificationServiceTest extends TestCase
      * and frees the address's slot.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAGatewaysRefusalIsAnswered(): void
     {

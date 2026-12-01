@@ -57,6 +57,8 @@ final class RequirementGateQueryBudgetTest extends PerformanceContractTestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPassingRequestOnADeclaredFirstFactor(): void
     {
@@ -69,6 +71,8 @@ final class RequirementGateQueryBudgetTest extends PerformanceContractTestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPassingRequestOnARecordedFirstFactor(): void
     {
@@ -83,6 +87,8 @@ final class RequirementGateQueryBudgetTest extends PerformanceContractTestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPassingRequestUnderEnrolledMode(): void
     {
@@ -95,6 +101,8 @@ final class RequirementGateQueryBudgetTest extends PerformanceContractTestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPassingRequestOnAnOperationRoute(): void
     {
@@ -127,6 +135,8 @@ final class RequirementGateQueryBudgetTest extends PerformanceContractTestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAStaleSignInIsRefusedOnAnOperationRoute(): void
     {
@@ -151,6 +161,8 @@ final class RequirementGateQueryBudgetTest extends PerformanceContractTestCase
     /**
      * @param  \Tests\Fixtures\Identities\TestUser  $user
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     private function verified(TestUser $user): void
     {
@@ -163,6 +175,7 @@ final class RequirementGateQueryBudgetTest extends PerformanceContractTestCase
      * @param  string  ...$parameters
      * @return \Symfony\Component\HttpFoundation\Response
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \SineMacula\Laravel\Mfa\Exceptions\InsufficientAuthenticationException
      */
     private function gate(string ...$parameters): Response
@@ -173,6 +186,8 @@ final class RequirementGateQueryBudgetTest extends PerformanceContractTestCase
     /**
      * @param  string  ...$parameters
      * @return \SineMacula\Laravel\Mfa\Exceptions\InsufficientAuthenticationException
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     private function refused(string ...$parameters): InsufficientAuthenticationException
     {

@@ -51,6 +51,8 @@ final class MultiAuthStackTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testSessionGuardSeesIdentityAndFactors(): void
     {
@@ -64,6 +66,8 @@ final class MultiAuthStackTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testTokenStyleGuardSeesIdentityAndFactors(): void
     {
@@ -86,6 +90,8 @@ final class MultiAuthStackTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testCustomAuthenticatableGuardWithoutEloquentBindsCorrectly(): void
     {
@@ -105,6 +111,8 @@ final class MultiAuthStackTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testSanctumGuardSeesIdentityAndFactors(): void
     {
@@ -148,6 +156,8 @@ final class MultiAuthStackTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testASanctumSpaSignInVerifiesWhenBothGuardsServeOneApplication(): void
     {

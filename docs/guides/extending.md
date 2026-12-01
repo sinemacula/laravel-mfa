@@ -272,8 +272,9 @@ pending session's own identity; anything else gets nothing, never the guard's us
 cancelling an enrolment need `mfa.start_bootstrap_enrollment`, and confirming one `mfa.confirm_bootstrap_enrollment`.
 Generating recovery codes, renaming, preferring or removing a factor and `proofs()` serve active sessions only. A code
 is sent or checked only for a binding that is exactly the caller's own, on its application and its session. A resolver
-reports a pending credential that does not validate by throwing from `fromRequest()`, and a session that no longer
-stands by answering `null` from `revalidate()`.
+answers `null` from `fromRequest()` for a request that does not authenticate with a pending credential, reports one that
+is missing or does not validate by throwing an `AuthenticationException`, and reports a session that no longer stands by
+answering `null` from `revalidate()`.
 
 ## Seams with an authentication layer
 
@@ -495,18 +496,21 @@ By default it returns `null` and the check holds trivially.
 The pending session resolver's kit asks for `requestWithPendingCredential()`, a request carrying a valid pending
 credential, and `endPendingSession()`, which ends that session as the authentication layer does when it is satisfied,
 expires or is revoked; the session must revalidate as itself until then and not after. By default the resolver has no
-pending credentials, so a resolver that has them overrides both. The requirement policy's kit asks for two identities it
-requires different things of, `policyIdentity()` and `otherPolicyIdentity()`, and for each one's first factor through
-`policyFirstFactor()`. The session revoker's kit asks for the application the identity's sessions are on, with
-`revokedApplication()`. The pending completion's kit hands every result through `pendingCaller()`, the pending session's
-caller, which by default knows nothing of the client: a completion that judges the client, such as one that checks a
-cookie-borne request is same-site, overrides it with a client carrying what that check needs, so each refusal the kit
-asserts is the one it means. It also asks for `resultOfThePendingSession()`, a successful result the completion accepts,
-which it must take from that caller and refuse from the same identity with no pending session. The event context
-resolver's kit checks that a subject naming no sign-in, or one the resolver does not know, leaves the session, principal
-and tenant unknown: override `arrangeServedEventSession()` to sign the identity in through the authentication layer
-first, so a resolver that read the session being served is caught, and `knownEventSignIn()` to return an application and
-a sign-in on it the resolver maps, whose session it must then name.
+pending credentials, so a resolver that has them overrides both. It also asks for `requestWithoutPendingCredential()`, a
+request that does not authenticate with a pending credential, and for `requestWithInvalidPendingCredential()` and
+`requestWithMissingPendingCredential()`, requests that do with an invalid credential and with none, both refused with an
+`AuthenticationException`; a resolver with no pending credentials returns `null` from the last two. The requirement
+policy's kit asks for two identities it requires different things of, `policyIdentity()` and `otherPolicyIdentity()`,
+and for each one's first factor through `policyFirstFactor()`. The session revoker's kit asks for the application the
+identity's sessions are on, with `revokedApplication()`. The pending completion's kit hands every result through
+`pendingCaller()`, the pending session's caller, which by default knows nothing of the client: a completion that judges
+the client, such as one that checks a cookie-borne request is same-site, overrides it with a client carrying what that
+check needs, so each refusal the kit asserts is the one it means. It also asks for `resultOfThePendingSession()`, a
+successful result the completion accepts, which it must take from that caller and refuse from the same identity with no
+pending session. The event context resolver's kit checks that a subject naming no sign-in, or one the resolver does not
+know, leaves the session, principal and tenant unknown: override `arrangeServedEventSession()` to sign the identity in
+through the authentication layer first, so a resolver that read the session being served is caught, and
+`knownEventSignIn()` to return an application and a sign-in on it the resolver maps, whose session it must then name.
 
 The kits check safety guarantees, not capabilities a default lacks: a refusing reauthenticator passes, and a revoker
 passes when other sessions stop counting whether or not it ends them. The factor change gate's kit hands its hooks each

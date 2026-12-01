@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace Tests\Unit\Context;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Request;
 use PHPUnit\Framework\Attributes\CoversClass;
 use SineMacula\Laravel\Mfa\Context\Caller;
@@ -17,7 +18,6 @@ use SineMacula\Laravel\Mfa\Enums\PendingAction;
 use SineMacula\Laravel\Mfa\Requirements\Requirement;
 use Tests\Fixtures\Context\FixedPendingSessionResolver;
 use Tests\Fixtures\Context\GuardPortalResolver;
-use Tests\Fixtures\Exceptions\InvalidPendingCredentialException;
 use Tests\Fixtures\Identities\NonEloquentIdentity;
 use Tests\Fixtures\Identities\PlainUser;
 use Tests\Fixtures\Identities\TestUser;
@@ -88,6 +88,7 @@ final class CallerContextTest extends TestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testARequestsPendingSessionIsItsCaller(): void
@@ -111,6 +112,7 @@ final class CallerContextTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testThePendingSessionIsReadForTheGuard(): void
@@ -129,6 +131,7 @@ final class CallerContextTest extends TestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testAnInvalidPendingCredentialIsRefused(): void
@@ -136,7 +139,7 @@ final class CallerContextTest extends TestCase
         $this->actingAs(TestUser::query()->create(['email' => 'guard@example.test']));
         $this->container()->instance(PendingSessionResolver::class, new FixedPendingSessionResolver(invalid: true));
 
-        $this->expectException(InvalidPendingCredentialException::class);
+        $this->expectException(AuthenticationException::class);
 
         CallerContext::fromRequest(self::request());
     }
@@ -144,6 +147,7 @@ final class CallerContextTest extends TestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testWithoutAPendingSessionTheCallerIsTheGuardsUser(): void
@@ -170,6 +174,7 @@ final class CallerContextTest extends TestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testABoundResolverNamesTheApplication(): void
@@ -187,6 +192,7 @@ final class CallerContextTest extends TestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testAGuardApplicationResolverNamesTheApplicationThroughTheGuard(): void
@@ -202,6 +208,7 @@ final class CallerContextTest extends TestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testAGuestOrAnotherKindOfUserIsNobody(): void

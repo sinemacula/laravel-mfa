@@ -18,26 +18,6 @@ use SineMacula\Laravel\Mfa\Exceptions\OperationRefusedException;
 final class SeamAssert
 {
     /**
-     * The call throws a `RuntimeException` and nothing else, never returns.
-     *
-     * @param  \Closure(): mixed  $call
-     * @param  string  $message
-     * @return void
-     */
-    public static function refusesByThrowing(\Closure $call, string $message): void
-    {
-        try {
-            $call();
-        } catch (\Throwable $exception) {
-            Assert::assertInstanceOf(\RuntimeException::class, $exception, $message);
-
-            return;
-        }
-
-        Assert::fail($message);
-    }
-
-    /**
      * Only `OperationRefusedException`, as the verification flow rolls back and
      * answers that one alone as a failure.
      *

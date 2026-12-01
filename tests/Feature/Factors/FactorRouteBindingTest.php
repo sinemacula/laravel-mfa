@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace Tests\Feature\Factors;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -24,7 +25,6 @@ use SineMacula\Laravel\Mfa\Verification\Submission;
 use Tests\Fixtures\Context\Callers;
 use Tests\Fixtures\Context\FixedPendingSessionResolver;
 use Tests\Fixtures\Context\InvertedActiveState;
-use Tests\Fixtures\Exceptions\InvalidPendingCredentialException;
 use Tests\Fixtures\Identities\ScopedFactorOwner;
 use Tests\Fixtures\Verification\Concerns\ArrangesVerification;
 use Tests\TestCase;
@@ -208,7 +208,7 @@ final class FactorRouteBindingTest extends TestCase
 
         $this->container()->instance(PendingSessionResolver::class, new FixedPendingSessionResolver(invalid: true));
 
-        self::assertInstanceOf(InvalidPendingCredentialException::class, $this->getJson('factors/' . $factor->id)->exception);
+        self::assertInstanceOf(AuthenticationException::class, $this->getJson('factors/' . $factor->id)->exception);
     }
 
     /**
@@ -254,6 +254,8 @@ final class FactorRouteBindingTest extends TestCase
      * Helpers take a factor's id, not the model.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testABoundModelPassedToAHelperFindsNothing(): void
     {

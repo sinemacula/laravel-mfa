@@ -52,6 +52,8 @@ final class RenameAndPreferredFactorServiceTest extends TestCase
      * A rename trims the label, needs no step-up and reports the old label.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testARenameIsMade(): void
     {
@@ -74,6 +76,8 @@ final class RenameAndPreferredFactorServiceTest extends TestCase
      * A blank label is none, and one too long is refused.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testALabelIsNormalized(): void
     {
@@ -89,6 +93,8 @@ final class RenameAndPreferredFactorServiceTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testARenameIsScopedToTheEnrollingApplication(): void
     {
@@ -108,6 +114,8 @@ final class RenameAndPreferredFactorServiceTest extends TestCase
      * An application's own model may key its factors by integer.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnIntegerIdIsMatchedAsAString(): void
     {
@@ -140,6 +148,8 @@ final class RenameAndPreferredFactorServiceTest extends TestCase
      * reports what held it before.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPreferenceMovesTheFlag(): void
     {
@@ -164,6 +174,8 @@ final class RenameAndPreferredFactorServiceTest extends TestCase
      * Unlike a label, it may name a factor another application enrolled.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPreferenceMayMoveToAnotherApplicationsFactor(): void
     {
@@ -187,6 +199,8 @@ final class RenameAndPreferredFactorServiceTest extends TestCase
      * again reports nothing.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAFirstPreferenceAndARepeatOne(): void
     {
@@ -210,6 +224,8 @@ final class RenameAndPreferredFactorServiceTest extends TestCase
      * A preference needs a confirmed factor of a type this application enables.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPreferenceNeedsAConfirmedFactorOfAnEnabledType(): void
     {
@@ -228,6 +244,8 @@ final class RenameAndPreferredFactorServiceTest extends TestCase
      * A pending session is served nothing, whatever it allows.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testOnlyAnActiveSessionOfAnActivePersonIsServed(): void
     {
@@ -249,6 +267,8 @@ final class RenameAndPreferredFactorServiceTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testTheBoundActiveStateResolverDecidesWhoIsServed(): void
     {

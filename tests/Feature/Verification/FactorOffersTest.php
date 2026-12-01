@@ -83,6 +83,8 @@ final class FactorOffersTest extends TestCase
      * The preferred factor first, then the oldest, then by id.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testTheOffersAreOrdered(): void
     {
@@ -111,6 +113,8 @@ final class FactorOffersTest extends TestCase
      * a temporarily locked factor stays.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testWhatCannotSucceedIsLeftOut(): void
     {
@@ -136,6 +140,8 @@ final class FactorOffersTest extends TestCase
      * longer listed by the gateway.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPasskeyThatCannotTakePartIsLeftOut(): void
     {
@@ -166,6 +172,8 @@ final class FactorOffersTest extends TestCase
      * It is offered its own.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPendingSessionMustAllowListing(): void
     {
@@ -194,6 +202,8 @@ final class FactorOffersTest extends TestCase
      * Nobody served, or a first factor not known.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testNothingIsOfferedWithoutAFirstFactor(): void
     {
@@ -214,6 +224,8 @@ final class FactorOffersTest extends TestCase
      * It can send and verify nothing.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnInactiveIdentityIsOfferedNothing(): void
     {
@@ -240,6 +252,8 @@ final class FactorOffersTest extends TestCase
      * The resolver, not the identity, decides who is inactive.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnIdentityTheBoundResolverFindsInactiveIsOfferedNothing(): void
     {
@@ -268,6 +282,8 @@ final class FactorOffersTest extends TestCase
      * Sending and verifying would refuse it.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPendingSessionsStaleFirstFactorIsOfferedNothing(): void
     {
@@ -287,6 +303,8 @@ final class FactorOffersTest extends TestCase
      * No secret, no code and no full destination.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testASummaryHoldsNoSecret(): void
     {
@@ -306,6 +324,8 @@ final class FactorOffersTest extends TestCase
      * A bound resolver's first factor whose channel is not known.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testNothingIsOfferedOrAcceptedAfterAnUnknownFirstFactor(): void
     {
@@ -349,6 +369,8 @@ final class FactorOffersTest extends TestCase
      * @param  string  $same
      * @param  string  $other
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     #[DataProvider('provideSignInDestinations')]
     public function testAFactorOnTheSignInsDestinationIsNeitherOfferedNorSentTo(ChannelKind $kind, string $signedInWith, string $same, string $other): void
@@ -375,6 +397,8 @@ final class FactorOffersTest extends TestCase
      * The default would accept SMS to another phone.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAStricterBoundPolicyIsHonoured(): void
     {
@@ -409,6 +433,8 @@ final class FactorOffersTest extends TestCase
 
     /**
      * @return list<string>
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     private function offeredIds(): array
     {

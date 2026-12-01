@@ -144,6 +144,7 @@ final class MfaManagerDriversTest extends MfaManagerTestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testVerifyThrowsWhenExtendedDriverIsNotAFactorDriver(): void

@@ -26,6 +26,8 @@ final class NoPendingSessionResolverTest extends TestCase
 {
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testFindsNoPendingSessionOnARequest(): void
     {

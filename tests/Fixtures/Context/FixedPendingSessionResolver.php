@@ -4,10 +4,10 @@ declare(strict_types = 1);
 
 namespace Tests\Fixtures\Context;
 
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Request;
 use SineMacula\Laravel\Mfa\Context\PendingContext;
 use SineMacula\Laravel\Mfa\Contracts\PendingSessionResolver;
-use Tests\Fixtures\Exceptions\InvalidPendingCredentialException;
 
 /**
  * Answers the same pending session, or none, for every request, or refuses
@@ -42,13 +42,13 @@ final readonly class FixedPendingSessionResolver implements PendingSessionResolv
      * @param  string  $guard
      * @return ?\SineMacula\Laravel\Mfa\Context\PendingContext
      *
-     * @throws \Tests\Fixtures\Exceptions\InvalidPendingCredentialException
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     #[\Override]
     public function fromRequest(Request $request, string $guard): ?PendingContext
     {
         if ($this->invalid) {
-            throw new InvalidPendingCredentialException('The pending credential does not validate.');
+            throw new AuthenticationException('The pending credential does not validate.', [$guard]);
         }
 
         return $this->guard === null || $this->guard === $guard ? $this->pending : null;

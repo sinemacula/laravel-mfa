@@ -138,6 +138,7 @@ final class PendingSignInJourneyTest extends TestCase
     /**
      * @return list<\SineMacula\Laravel\Mfa\Enums\Purpose>
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     private function purposes(): array

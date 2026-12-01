@@ -64,6 +64,8 @@ final class SignInProofsTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAVerificationOnASignedInSessionRecordsItsProof(): void
     {
@@ -88,6 +90,8 @@ final class SignInProofsTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAVerificationsProofCarriesItsPurpose(): void
     {
@@ -107,6 +111,8 @@ final class SignInProofsTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testSigningOutForgetsTheProofs(): void
     {
@@ -126,6 +132,8 @@ final class SignInProofsTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testSigningOutOfTheCurrentDeviceForgetsTheProofs(): void
     {
@@ -149,6 +157,8 @@ final class SignInProofsTest extends TestCase
      * Two session guards over one identity keep their own sign-ins.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testSigningInToOrOutOfOneGuardLeavesAnotherAlone(): void
     {
@@ -181,6 +191,7 @@ final class SignInProofsTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testAGuardResolverKeepsTheSignInAndItsProofsOnOneApplication(): void
@@ -227,6 +238,8 @@ final class SignInProofsTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testASignInUnderOneHeaderApplicationIsInvisibleUnderAnother(): void
     {
@@ -253,6 +266,7 @@ final class SignInProofsTest extends TestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testAGuardCallingNeitherHookGainsNothingFromAnotherGuardsSignIn(): void
@@ -292,6 +306,8 @@ final class SignInProofsTest extends TestCase
      * The first identity signing in again starts with nothing either.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testANewIdentityOnAReusedSessionInheritsNothing(): void
     {
@@ -318,6 +334,7 @@ final class SignInProofsTest extends TestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testAGuardCallingNeitherHookHasNoUsableProof(): void
@@ -339,6 +356,7 @@ final class SignInProofsTest extends TestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testACustomGuardsHooksKeepItsProofs(): void
@@ -417,6 +435,7 @@ final class SignInProofsTest extends TestCase
      * @param  string  ...$parameters
      * @return \Symfony\Component\HttpFoundation\Response
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     private function gate(string ...$parameters): Response

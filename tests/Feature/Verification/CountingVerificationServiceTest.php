@@ -88,6 +88,8 @@ final class CountingVerificationServiceTest extends TestCase
      * Against the factor, the identity and the address.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAFactorsWrongCodeCountsOnce(): void
     {
@@ -106,6 +108,8 @@ final class CountingVerificationServiceTest extends TestCase
      * Through the gateway's report alone.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAChallengesWrongCodeCountsOnce(): void
     {
@@ -128,6 +132,8 @@ final class CountingVerificationServiceTest extends TestCase
      * Against the identity and the address.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testARecoveryCodesWrongCodeCountsOnce(): void
     {
@@ -148,6 +154,8 @@ final class CountingVerificationServiceTest extends TestCase
      * It also stamps the factor's last use.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPassGivesTheSlotBackAndResetsTheRun(): void
     {
@@ -163,6 +171,8 @@ final class CountingVerificationServiceTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testARefusalGivesTheSlotBack(): void
     {
@@ -207,6 +217,8 @@ final class CountingVerificationServiceTest extends TestCase
      * Refused or sent.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testASendHoldsNoSlot(): void
     {
@@ -224,6 +236,8 @@ final class CountingVerificationServiceTest extends TestCase
      * Nothing is sent and no slot is held.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testATypeWithNothingToSendIsNotFound(): void
     {
@@ -239,6 +253,8 @@ final class CountingVerificationServiceTest extends TestCase
      * It resets nothing.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testALockoutRefusesASendWithItsWait(): void
     {

@@ -111,6 +111,8 @@ final class AttemptsEnrollmentConfirmerTest extends TestCase
      * and leaves the enrolment open.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAWrongCodeCountsAgainstTheEnrollmentOnly(): void
     {
@@ -129,6 +131,8 @@ final class AttemptsEnrollmentConfirmerTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAReplayedCodeCounts(): void
     {
@@ -148,6 +152,8 @@ final class AttemptsEnrollmentConfirmerTest extends TestCase
      * The event says so and it commits; below the cap neither goes.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testTheCapAbandonsThePendingFactor(): void
     {
@@ -176,6 +182,8 @@ final class AttemptsEnrollmentConfirmerTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testTheDefaultCapIsFiveAndCountsSurviveAResend(): void
     {
@@ -199,6 +207,8 @@ final class AttemptsEnrollmentConfirmerTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testARestartStartsAFreshCount(): void
     {
@@ -222,6 +232,8 @@ final class AttemptsEnrollmentConfirmerTest extends TestCase
      * Charging neither the factor nor the identity.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testWrongDeliveredCodesAbandonAtTheCap(): void
     {
@@ -256,6 +268,8 @@ final class AttemptsEnrollmentConfirmerTest extends TestCase
      * resend opens another and the count carries on.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnExhaustedChallengeCountsNothing(): void
     {
@@ -331,6 +345,8 @@ final class AttemptsEnrollmentConfirmerTest extends TestCase
      * Reported once, counting nothing.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testTheAddressThrottleRefusesAConfirmation(): void
     {
