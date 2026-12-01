@@ -372,6 +372,8 @@ final class OutcomeEnrollmentConfirmerTest extends TestCase
      * meets it, and is recorded for the session.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testTheFirstFactorMeetsTheRequirementItMakes(): void
     {
@@ -430,6 +432,8 @@ final class OutcomeEnrollmentConfirmerTest extends TestCase
      * confirmed, but proves nothing for this session.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAFurtherFactorNotAcceptedAfterTheFirstFactorIsNotSteppedUp(): void
     {
