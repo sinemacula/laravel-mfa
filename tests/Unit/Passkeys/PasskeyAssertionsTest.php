@@ -5,7 +5,9 @@ declare(strict_types = 1);
 namespace Tests\Unit\Passkeys;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\CoversClass;
 use SineMacula\Laravel\Mfa\Assurance\Channel;
 use SineMacula\Laravel\Mfa\Assurance\ObservedProperties;
@@ -38,6 +40,7 @@ use SineMacula\Laravel\Mfa\Verification\Submission;
 use Tests\Fixtures\Assurance\RefusingCombinationPolicy;
 use Tests\Fixtures\Context\Callers;
 use Tests\Fixtures\Context\FixedPendingSessionResolver;
+use Tests\Fixtures\Hardening\LockMarkingSqliteGrammar;
 use Tests\Fixtures\Identities\NonEloquentIdentity;
 use Tests\Fixtures\Identities\TestUser;
 use Tests\Fixtures\Passkeys\Concerns\ArrangesPasskeys;
@@ -126,6 +129,37 @@ final class PasskeyAssertionsTest extends TestCase
         $options = $this->assertions()->request($this->user, $binding, [self::CREDENTIAL], ClientContext::unknown());
 
         self::assertSame([self::CREDENTIAL], $options['allowCredentials']);
+    }
+
+    /**
+     * A route found before the identity's lock, so read without locking.
+     *
+     * @return void
+     *
+     * @throws \Throwable
+     */
+    public function testTheAnsweringFactorIsFoundWithoutALock(): void
+    {
+        $connection = DB::connection();
+
+        self::assertInstanceOf(Connection::class, $connection);
+
+        if ($connection->getDriverName() === 'sqlite') {
+            $connection->setQueryGrammar(new LockMarkingSqliteGrammar($connection));
+        }
+
+        $statements = [];
+
+        $connection->beforeExecuting(static function (string $query) use (&$statements): void {
+            $statements[] = $query;
+        });
+
+        self::assertSame($this->passkey->id, $this->assertions()->answeringFactor($this->user, ['id' => self::CREDENTIAL]));
+        self::assertNotSame([], $statements);
+
+        foreach ($statements as $statement) {
+            self::assertStringNotContainsStringIgnoringCase('for update', $statement);
+        }
     }
 
     /**

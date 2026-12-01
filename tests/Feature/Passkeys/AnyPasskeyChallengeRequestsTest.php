@@ -89,9 +89,9 @@ final class AnyPasskeyChallengeRequestsTest extends TestCase
      */
     public function testEveryPasskeyThatCanTakePartIsAllowed(): void
     {
+        $this->totpFactor($this->user);
         $this->passkeyFactor($this->user);
         $this->passkeyFactor($this->user, self::OTHER);
-        $this->totpFactor($this->user);
 
         $request = $this->mfa()->requestPasskeyAssertion(Callers::current());
 
@@ -175,14 +175,19 @@ final class AnyPasskeyChallengeRequestsTest extends TestCase
     }
 
     /**
+     * With or without a passkey to offer.
+     *
      * @return void
      *
      * @throws \Throwable
      */
     public function testAnInactiveIdentityRequestsNothing(): void
     {
-        $this->passkeyFactor($this->user);
         $this->container()->instance(ActiveStateResolver::class, new InvertedActiveState);
+
+        self::assertSame(FailureReason::IDENTITY_INACTIVE, $this->mfa()->requestPasskeyAssertion(Callers::current())->reason);
+
+        $this->passkeyFactor($this->user);
 
         self::assertSame(FailureReason::IDENTITY_INACTIVE, $this->mfa()->requestPasskeyAssertion(Callers::current())->reason);
         self::assertSame([], $this->gateway->requested);
