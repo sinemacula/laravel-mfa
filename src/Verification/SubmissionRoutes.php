@@ -94,6 +94,23 @@ final readonly class SubmissionRoutes
     }
 
     /**
+     * An assertion from no passkey of the identity's fails, counted against the
+     * identity alone.
+     *
+     * @param  \SineMacula\Laravel\Mfa\Context\Caller  $caller
+     * @param  \SineMacula\Laravel\Mfa\Proofs\ProofBinding  $binding
+     * @return \SineMacula\Laravel\Mfa\Verification\CheckOutcome
+     *
+     * @throws \Throwable
+     */
+    public function unknownPasskey(Caller $caller, ProofBinding $binding): CheckOutcome
+    {
+        $outcome = $this->attempts->attempt(new Attempt($caller->identity, null, $binding->purpose, $binding->application, $caller->client), static fn (): bool => false);
+
+        return self::fromAttempt($outcome) ?? CheckOutcome::failed(FailureReason::INVALID_CODE, 'The assertion names no passkey of the identity.');
+    }
+
+    /**
      * Check against the factor as stored under the lock.
      *
      * @param  \SineMacula\Laravel\Mfa\Context\Caller  $caller

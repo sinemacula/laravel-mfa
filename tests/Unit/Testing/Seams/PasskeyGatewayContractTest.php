@@ -21,6 +21,7 @@ use SineMacula\Laravel\Mfa\Testing\Seams\Concerns\PasskeyGatewayTests;
 use SineMacula\Laravel\Mfa\Testing\Seams\PasskeyGatewayContract;
 use Tests\Fixtures\Identities\NonEloquentIdentity;
 use Tests\Fixtures\Passkeys\FakePasskeyGateway;
+use Tests\Fixtures\Seams\AllowlistPasskeyGatewayKit;
 use Tests\TestCase;
 
 /**
@@ -145,6 +146,31 @@ final class PasskeyGatewayContractTest extends TestCase
         $this->expectException(AssertionFailedError::class);
 
         PasskeyGatewayContract::assertAnEmptyResponseNeverVerifies($gateway, $this->passkeyIdentity(), $this->passkeyBinding(), ClientContext::unknown());
+    }
+
+    /**
+     * Whatever list verification is given.
+     *
+     * @return void
+     */
+    public function testAcceptsAGatewayThatKeepsTheAllowlistItIssued(): void
+    {
+        (new AllowlistPasskeyGatewayKit('kit'))->testPasskeyGatewayNeverVerifiesACredentialTheRequestDidNotAllow();
+    }
+
+    /**
+     * @return void
+     */
+    public function testRejectsAGatewayThatVerifiesACredentialTheRequestDidNotAllow(): void
+    {
+        $kit = new AllowlistPasskeyGatewayKit('kit');
+
+        $kit->checksIssued = false;
+
+        $this->expectException(AssertionFailedError::class);
+        $this->expectExceptionMessage('An assertion from a credential the request did not allow must never verify.');
+
+        $kit->testPasskeyGatewayNeverVerifiesACredentialTheRequestDidNotAllow();
     }
 
     /**

@@ -25,8 +25,9 @@ use SineMacula\Laravel\Mfa\Proofs\ProofBinding;
 use SineMacula\Laravel\Mfa\Proofs\ProofOwner;
 
 /**
- * Passkey ceremonies for `Verification`, each allowing exactly one credential:
- * never an empty or wider allowlist. Attempts and proofs are recorded by the
+ * Passkey ceremonies for `Verification`, each allowing one factor's credential
+ * or every credential that can take part: never an empty allowlist, nor one
+ * wider than the factors that can. Attempts and proofs are recorded by the
  * caller.
  *
  * @author      Ben Carey <bdmc@sinemacula.co.uk>
@@ -69,7 +70,69 @@ final readonly class PasskeyAssertions
      */
     public function options(MultiFactorAuthenticatable $identity, EloquentFactor&Model $factor, ProofBinding $binding, ?PendingContext $pending, ClientContext $client): array
     {
-        return $this->gateway()->requestAssertion($identity, $binding, [$this->credential($identity, $factor, $binding, $pending)], $client);
+        return $this->request($identity, $binding, [$this->credential($identity, $factor, $binding, $pending)], $client);
+    }
+
+    /**
+     * Options allowing the credentials, refused when there are none.
+     *
+     * @param  \SineMacula\Laravel\Mfa\Contracts\MultiFactorAuthenticatable  $identity
+     * @param  \SineMacula\Laravel\Mfa\Proofs\ProofBinding  $binding
+     * @param  list<string>  $credentials
+     * @param  \SineMacula\Laravel\Mfa\Context\ClientContext  $client
+     * @return array<string, mixed>
+     *
+     * @throws \Illuminate\Contracts\Container\BindingResolutionException
+     * @throws \SineMacula\Laravel\Mfa\Exceptions\OperationRefusedException
+     */
+    public function request(MultiFactorAuthenticatable $identity, ProofBinding $binding, #[\SensitiveParameter] array $credentials, ClientContext $client): array
+    {
+        OperationRefusedException::byPackageUnless($credentials !== [], FailureReason::NOT_FOUND, 'No passkey can take part in the ceremony.');
+
+        return $this->gateway()->requestAssertion($identity, $binding, $credentials, $client);
+    }
+
+    /**
+     * The credential the factor allows, or the package's reason it may not take
+     * part; a gateway's own refusal propagates.
+     *
+     * @param  \SineMacula\Laravel\Mfa\Contracts\MultiFactorAuthenticatable  $identity
+     * @param  \Illuminate\Database\Eloquent\Model&\SineMacula\Laravel\Mfa\Contracts\EloquentFactor  $factor
+     * @param  \SineMacula\Laravel\Mfa\Proofs\ProofBinding  $binding
+     * @param  ?\SineMacula\Laravel\Mfa\Context\PendingContext  $pending
+     * @return \SineMacula\Laravel\Mfa\Enums\FailureReason|string
+     *
+     * @throws \Illuminate\Contracts\Container\BindingResolutionException
+     * @throws \SineMacula\Laravel\Mfa\Exceptions\OperationRefusedException
+     */
+    public function allowed(MultiFactorAuthenticatable $identity, EloquentFactor&Model $factor, ProofBinding $binding, ?PendingContext $pending): FailureReason|string
+    {
+        try {
+            return $this->credential($identity, $factor, $binding, $pending);
+        } catch (OperationRefusedException $exception) {
+            return $exception->byPackage ? $exception->reason : throw $exception;
+        }
+    }
+
+    /**
+     * The id of the identity's factor whose credential the response names, or
+     * `null`; only a route to the factor, which the check proves.
+     *
+     * @param  \SineMacula\Laravel\Mfa\Contracts\MultiFactorAuthenticatable  $identity
+     * @param  array<string, mixed>  $response
+     * @return ?string
+     *
+     * @throws \SineMacula\Laravel\Mfa\Exceptions\UnsupportedIdentifierException
+     */
+    public function answeringFactor(MultiFactorAuthenticatable $identity, #[\SensitiveParameter] array $response): ?string
+    {
+        $id = $response['id'] ?? null;
+
+        if (!is_string($id) || !CredentialId::isCanonical($id) || (array_key_exists('rawId', $response) && $response['rawId'] !== $id)) {
+            return null;
+        }
+
+        return $this->associations->ownedCredential($id, ProofOwner::of($identity))?->factor_id;
     }
 
     /**

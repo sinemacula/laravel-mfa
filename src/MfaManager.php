@@ -283,6 +283,23 @@ class MfaManager extends Manager // phpcs:ignore SineMacula.Metrics.MaxMethodCou
     }
 
     /**
+     * Start a passkey assertion request allowing every passkey that can take
+     * part, or say why not; verify its response with
+     * `Submission::passkeyAssertion()`.
+     *
+     * @param  \SineMacula\Laravel\Mfa\Context\CallerContext  $caller
+     * @param  ?\SineMacula\Laravel\Mfa\Enums\Purpose  $purpose
+     * @return \SineMacula\Laravel\Mfa\Passkeys\AssertionRequest
+     *
+     * @throws \Illuminate\Contracts\Container\BindingResolutionException
+     * @throws \Throwable
+     */
+    public function requestPasskeyAssertion(CallerContext $caller, ?Purpose $purpose = null): AssertionRequest
+    {
+        return $this->service(ChallengeRequests::class)->requestPasskeyAssertion($caller, $purpose);
+    }
+
+    /**
      * The purpose defaults to sign-in on a pending session and step-up on an
      * active one.
      *

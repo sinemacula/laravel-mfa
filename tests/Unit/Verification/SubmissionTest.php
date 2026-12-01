@@ -54,6 +54,13 @@ final class SubmissionTest extends TestCase
         self::assertSame('factor-1', $assertion->factorId);
         self::assertSame(['id' => 'credential'], $assertion->response());
         self::assertNull($assertion->code());
+
+        $passkey = Submission::passkeyAssertion(['id' => 'credential']);
+
+        self::assertSame(SubmissionKind::PASSKEY_ASSERTION, $passkey->kind);
+        self::assertNull($passkey->factorId);
+        self::assertSame(['id' => 'credential'], $passkey->response());
+        self::assertNull($passkey->code());
     }
 
     /**

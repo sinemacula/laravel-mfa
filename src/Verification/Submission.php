@@ -35,7 +35,7 @@ final readonly class Submission implements \JsonSerializable
         /** The kind of submission. */
         public SubmissionKind $kind,
 
-        /** The factor named, or `null` for a recovery code. */
+        /** The factor named, or `null` for a recovery code or any passkey. */
         public mixed $factorId = null,
 
         /** The challenge answered, for a delivered factor. */
@@ -126,6 +126,18 @@ final readonly class Submission implements \JsonSerializable
     public static function assertion(mixed $factorId, #[\SensitiveParameter] array $response): self
     {
         return new self(SubmissionKind::ASSERTION, $factorId, response: $response);
+    }
+
+    /**
+     * A response to `Mfa::requestPasskeyAssertion()`, whose credential names
+     * the factor.
+     *
+     * @param  array<string, mixed>  $response
+     * @return self
+     */
+    public static function passkeyAssertion(#[\SensitiveParameter] array $response): self
+    {
+        return new self(SubmissionKind::PASSKEY_ASSERTION, response: $response);
     }
 
     /**

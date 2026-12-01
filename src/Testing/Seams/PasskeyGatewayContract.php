@@ -14,7 +14,8 @@ use SineMacula\Laravel\Mfa\Proofs\ProofBinding;
 
 /**
  * What every `PasskeyGateway` must guarantee: an unavailable gateway lists no
- * passkeys, and neither an empty allowlist nor an empty response verifies.
+ * passkeys, neither an empty allowlist nor an empty response verifies, and a
+ * credential the request did not allow never does.
  *
  * @author      Ben Carey <bdmc@sinemacula.co.uk>
  * @copyright   2026 Sine Macula Limited
@@ -67,6 +68,36 @@ final class PasskeyGatewayContract
         $credentialIds = $gateway->credentialIds($identity, $binding->application);
 
         self::assertDoesNotVerify(static fn () => $gateway->verifyAssertion($identity, $binding, $credentialIds, [], $client), 'An empty response must never verify.');
+    }
+
+    /**
+     * Requests an assertion allowing `$requested` alone, then verifies a
+     * response from `$other` with `$other` allowed at verification.
+     *
+     * @param  \SineMacula\Laravel\Mfa\Contracts\PasskeyGateway  $gateway
+     * @param  \SineMacula\Laravel\Mfa\Contracts\MultiFactorAuthenticatable  $identity
+     * @param  \SineMacula\Laravel\Mfa\Proofs\ProofBinding  $binding
+     * @param  string  $requested
+     * @param  string  $other
+     * @param  array<string, mixed>  $response
+     * @param  \SineMacula\Laravel\Mfa\Context\ClientContext  $client
+     * @return void
+     */
+    public static function assertACredentialTheRequestDidNotAllowNeverVerifies(
+        PasskeyGateway $gateway,
+        MultiFactorAuthenticatable $identity,
+        ProofBinding $binding,
+        string $requested,
+        string $other,
+        array $response,
+        ClientContext $client,
+    ): void {
+        $gateway->requestAssertion($identity, $binding, [$requested], $client);
+
+        self::assertDoesNotVerify(
+            static fn () => $gateway->verifyAssertion($identity, $binding, [$other], $response, $client),
+            'An assertion from a credential the request did not allow must never verify.',
+        );
     }
 
     /**

@@ -54,6 +54,42 @@ trait PasskeyGatewayTests
     }
 
     /**
+     * @return void
+     */
+    public function testPasskeyGatewayNeverVerifiesACredentialTheRequestDidNotAllow(): void
+    {
+        $outside = $this->passkeyResponseOutsideTheAllowlist();
+
+        if ($outside === null) {
+            $this->addToAssertionCount(1);
+
+            return;
+        }
+
+        PasskeyGatewayContract::assertACredentialTheRequestDidNotAllowNeverVerifies(
+            $this->passkeyGateway(),
+            $this->passkeyIdentity(),
+            $this->passkeyBinding(),
+            $outside['requested'],
+            $outside['other'],
+            $outside['response'],
+            $this->passkeyClient(),
+        );
+    }
+
+    /**
+     * A credential of the identity to request, another of its, and a response
+     * the gateway would verify from the other; `null` (the default) for a
+     * gateway that cannot make one, and the check holds trivially.
+     *
+     * @return ?array{requested: string, other: string, response: array<string, mixed>}
+     */
+    protected function passkeyResponseOutsideTheAllowlist(): ?array
+    {
+        return null;
+    }
+
+    /**
      * The client the ceremonies are for; by default an unknown one.
      *
      * @return \SineMacula\Laravel\Mfa\Context\ClientContext

@@ -35,6 +35,7 @@ use SineMacula\Laravel\Mfa\Exceptions\SignInChangedException;
 use SineMacula\Laravel\Mfa\Factors\FactorChannel;
 use SineMacula\Laravel\Mfa\Factors\FactorSummary;
 use SineMacula\Laravel\Mfa\Factors\OperationGuard;
+use SineMacula\Laravel\Mfa\Passkeys\PasskeyAssertions;
 use SineMacula\Laravel\Mfa\Proofs\Proof;
 use SineMacula\Laravel\Mfa\Proofs\ProofBinding;
 use SineMacula\Laravel\Mfa\Proofs\VerificationGeneration;
@@ -115,9 +116,39 @@ final readonly class VerificationService
             return VerificationResult::failed(FailureReason::NOT_FOUND, 'The identity has no sign-in to bind the verification to.');
         }
 
-        return $submission->kind === SubmissionKind::RECOVERY_CODE
-            ? $this->attempt($submission, $caller, $binding, null, null)
-            : $this->attemptFactor($submission, $caller, $binding);
+        return match ($submission->kind) {
+            SubmissionKind::RECOVERY_CODE     => $this->attempt($submission, $caller, $binding, null, null),
+            SubmissionKind::PASSKEY_ASSERTION => $this->attemptPasskey($submission, $caller, $binding),
+            default                           => $this->attemptFactor($submission, $caller, $binding),
+        };
+    }
+
+    /**
+     * The factor whose credential answered takes the attempt; with none of the
+     * identity's, it counts against the identity alone.
+     *
+     * @param  \SineMacula\Laravel\Mfa\Verification\Submission  $submission
+     * @param  \SineMacula\Laravel\Mfa\Context\Caller  $caller
+     * @param  \SineMacula\Laravel\Mfa\Proofs\ProofBinding  $binding
+     * @return \SineMacula\Laravel\Mfa\Verification\VerificationResult
+     *
+     * @throws \Throwable
+     */
+    private function attemptPasskey(#[\SensitiveParameter] Submission $submission, Caller $caller, ProofBinding $binding): VerificationResult
+    {
+        $factorId = $this->container->make(PasskeyAssertions::class)->answeringFactor($caller->identity, $submission->response());
+
+        if ($factorId !== null) {
+            return $this->attemptFactor(Submission::assertion($factorId, $submission->response()), $caller, $binding);
+        }
+
+        try {
+            $this->guard->identity($caller->identity);
+        } catch (OperationRefusedException $exception) {
+            return $this->refused($caller, $binding->application, $binding->purpose, $exception->reason, $exception->getMessage(), $binding->sessionId);
+        }
+
+        return $this->attempt($submission, $caller, $binding, null, null);
     }
 
     /**
@@ -174,7 +205,7 @@ final readonly class VerificationService
 
         $vanished = $settled->reason     === FailureReason::NOT_FOUND && !$settled->counted;
         $summary  = $vanished || $factor === null ? null : FactorSummary::fromFactor($factor);
-        $type     = $factor              === null ? RecoveryCodeService::TYPE : $factor->getType();
+        $type     = $factor?->getType() ?? ($submission->kind === SubmissionKind::PASSKEY_ASSERTION ? PasskeyAssertions::TYPE : RecoveryCodeService::TYPE);
 
         return $this->report($caller, $binding, $summary, $vanished ? null : $type, $submission, $settled);
     }
@@ -251,7 +282,7 @@ final readonly class VerificationService
             return RefusedUnderLockException::carrying(function () use ($submission, $caller, $binding, $factor, $driver, $factors): CheckOutcome|VerificationResult {
 
                 if ($factor === null || $driver === null) {
-                    return $this->settleRecoveryCode($submission, $caller, $binding);
+                    return $this->settleWithoutFactor($submission, $caller, $binding);
                 }
 
                 $stored = LockedFactors::find($factor, $factors);
@@ -309,6 +340,23 @@ final readonly class VerificationService
         $proof      = new Proof(ProofKind::ADDITIONAL_FACTOR, $factor->getType(), $channel, $reference, $properties, $now, $binding, $generation, $check->challengeId);
 
         return $this->complete($caller, $proof, $check, $driver->amr(), FactorSummary::fromFactor($factor), $factor->getType());
+    }
+
+    /**
+     * A recovery code, or an assertion from no passkey of the identity's.
+     *
+     * @param  \SineMacula\Laravel\Mfa\Verification\Submission  $submission
+     * @param  \SineMacula\Laravel\Mfa\Context\Caller  $caller
+     * @param  \SineMacula\Laravel\Mfa\Proofs\ProofBinding  $binding
+     * @return \SineMacula\Laravel\Mfa\Verification\CheckOutcome|\SineMacula\Laravel\Mfa\Verification\VerificationResult
+     *
+     * @throws \Throwable
+     */
+    private function settleWithoutFactor(#[\SensitiveParameter] Submission $submission, Caller $caller, ProofBinding $binding): CheckOutcome|VerificationResult
+    {
+        return $submission->kind === SubmissionKind::PASSKEY_ASSERTION
+            ? $this->routes->unknownPasskey($caller, $binding)
+            : $this->settleRecoveryCode($submission, $caller, $binding);
     }
 
     /**
