@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace Tests\Feature\Context;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\AuthenticationException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use SineMacula\Laravel\Mfa\Context\CallerContextResolver;
 use SineMacula\Laravel\Mfa\Context\PendingContext;
@@ -27,7 +28,6 @@ use SineMacula\Laravel\Mfa\Verification\VerificationService;
 use Tests\Fixtures\Context\Callers;
 use Tests\Fixtures\Context\FixedPendingSessionResolver;
 use Tests\Fixtures\Context\RecordingPendingSessionResolver;
-use Tests\Fixtures\Exceptions\InvalidPendingCredentialException;
 use Tests\Fixtures\Identities\TestUser;
 use Tests\Fixtures\Requirements\SignInProofs;
 use Tests\TestCase;
@@ -227,7 +227,7 @@ final class PendingActionsTest extends TestCase
     {
         $this->container()->instance(PendingSessionResolver::class, new FixedPendingSessionResolver(invalid: true));
 
-        $this->expectException(InvalidPendingCredentialException::class);
+        $this->expectException(AuthenticationException::class);
 
         $this->manager()->factors(Callers::current());
     }

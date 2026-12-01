@@ -68,4 +68,13 @@ final class FaultyPendingSessionResolverKit extends TestCase
     {
         return null;
     }
+
+    /**
+     * @return null
+     */
+    #[\Override]
+    protected function requestWithMissingPendingCredential(): null
+    {
+        return null;
+    }
 }

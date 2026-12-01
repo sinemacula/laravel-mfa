@@ -43,6 +43,8 @@ final class FreshnessGateContractTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testRejectsAGateThatFindsEverythingFresh(): void
     {
@@ -109,6 +111,8 @@ final class FreshnessGateContractTest extends TestCase
     /**
      * @param  \SineMacula\Laravel\Mfa\Contracts\FreshnessGate  $gate
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     #[DataProvider('gatesAskingTheWrongThing')]
     public function testRejectsAGateThatAsksTheWrongThing(FreshnessGate $gate): void
@@ -123,6 +127,8 @@ final class FreshnessGateContractTest extends TestCase
      * it does not find fresh.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testRejectsAGateWithADeadlineThatIsNoDeadline(): void
     {
@@ -141,6 +147,8 @@ final class FreshnessGateContractTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testRejectsAGateThatTakesAnUnboundedRequirement(): void
     {
@@ -151,6 +159,8 @@ final class FreshnessGateContractTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testRejectsAGateThatFindsAnUnconfiguredOperationFresh(): void
     {
@@ -184,6 +194,8 @@ final class FreshnessGateContractTest extends TestCase
      * Failing its assertion rather than erring.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testRejectsAGateThatNamesNoDeadline(): void
     {
@@ -210,6 +222,8 @@ final class FreshnessGateContractTest extends TestCase
      * @param  bool  $blindUntil
      * @param  string  $message
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     #[DataProvider('gatesIgnoringTheCaller')]
     public function testRejectsAGateThatIgnoresTheCallersRequirement(bool $blindFresh, bool $blindUntil, string $message): void
@@ -264,6 +278,8 @@ final class FreshnessGateContractTest extends TestCase
      * Which no caller's requirement can make stricter.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testRejectsAGateThatIsNeverFresh(): void
     {
@@ -313,6 +329,7 @@ final class FreshnessGateContractTest extends TestCase
      *
      * @return \SineMacula\Laravel\Mfa\Context\CallerContext
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     #[\Override]

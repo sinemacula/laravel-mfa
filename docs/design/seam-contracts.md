@@ -70,8 +70,8 @@ package's side of them in its [Further factors][auth-further-factors] guide.
   Freshness](requirements-and-freshness.md)). A `FreshnessGate` bound in its place is handed this package's own setting
   for the operation as part of the caller's requirement, and must apply the stricter of that and its own.
 - `PendingSessionResolver` is bound to `Context\NoPendingSessionResolver`: no request carries a pending session. A
-  resolver answers `null` only for a request that carries no pending credential, and throws for one that does not
-  validate.
+  resolver answers `null` for a request that does not authenticate with a pending credential, and throws an
+  `AuthenticationException` for one that does whose credential is missing or does not validate.
 - `SubjectTypeResolver` is bound to `Context\IdentityContractSubjectType`: a person is a `MultiFactorAuthenticatable`
   whose `canHoldFactors()` is true. The bound resolver is the authority: `Factors\OperationGuard`, the challenge
   counters and every helper ask it.
@@ -238,8 +238,8 @@ marks becomes the reason, so a seam's is never read as the package deciding. The
 - Resolving `ApplicationResolver` with nothing bound fails with Laravel's binding error; no shipped flow does so.
   `SelfServiceRecovery` resolves to `Lifecycle\NoSelfServiceRecovery` unless the application binds its own: it offers
   nothing, and `start()` refuses with `self_service_recovery_unavailable`.
-- A pending credential that does not validate makes the resolver throw, and every helper with it: it is never served as
-  the guard's user.
+- A request that authenticates with a pending credential that is missing or does not validate makes the resolver throw
+  an `AuthenticationException`, and every helper with it: it is never served as the guard's user.
 - Two factor removals in one change leave the current session to verify again: the second finds nothing counting to
   keep. A failure between the commit and the restamp does the same, and so does a removal named as made from a sign-in
   that is not the current one. All of them fail closed.

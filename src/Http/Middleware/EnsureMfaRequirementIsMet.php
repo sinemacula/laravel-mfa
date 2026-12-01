@@ -60,6 +60,7 @@ final readonly class EnsureMfaRequirementIsMet
      * @param  string  ...$parameters
      * @return \Symfony\Component\HttpFoundation\Response
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      * @throws \InvalidArgumentException
      * @throws \SineMacula\Laravel\Mfa\Exceptions\InsufficientAuthenticationException

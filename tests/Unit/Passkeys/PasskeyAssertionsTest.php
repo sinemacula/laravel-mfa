@@ -149,6 +149,7 @@ final class PasskeyAssertionsTest extends TestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testRefusesAFactorOfAnotherTypeHoldingAnAssociation(): void
@@ -162,6 +163,7 @@ final class PasskeyAssertionsTest extends TestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testRefusesACredentialTheGatewayListsInAnotherForm(): void

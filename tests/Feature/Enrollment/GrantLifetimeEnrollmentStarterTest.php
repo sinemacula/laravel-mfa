@@ -141,6 +141,8 @@ final class GrantLifetimeEnrollmentStarterTest extends TestCase
      * A later proof in the same session revives nothing.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAGrantThatOutlivedItsFreshnessStaysRefusedAfterANewerStepUp(): void
     {
@@ -167,6 +169,8 @@ final class GrantLifetimeEnrollmentStarterTest extends TestCase
      * Up to the second before its expiry.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAGrantIsLiveUntilItsExpiry(): void
     {
@@ -184,6 +188,8 @@ final class GrantLifetimeEnrollmentStarterTest extends TestCase
      * Not a failed attempt, a resend or a later proof.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testNothingMovesTheStoredExpiry(): void
     {
@@ -240,6 +246,8 @@ final class GrantLifetimeEnrollmentStarterTest extends TestCase
      * though the session is fresh.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPolicyThatCannotSayRefusesTheEnrollment(): void
     {
@@ -256,6 +264,8 @@ final class GrantLifetimeEnrollmentStarterTest extends TestCase
      * floored second.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testADeadlineIsFlooredToTheSecond(): void
     {
@@ -279,6 +289,8 @@ final class GrantLifetimeEnrollmentStarterTest extends TestCase
      * Whatever the gate says.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testANameThatIsNoOperationHasNoDeadline(): void
     {

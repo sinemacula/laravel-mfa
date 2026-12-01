@@ -56,6 +56,8 @@ final class RuntimePrivilegesTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testEnrollingAndConfirmingIssuesOnlyDataStatements(): void
     {
@@ -70,6 +72,8 @@ final class RuntimePrivilegesTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testSendingAndVerifyingACodeIssuesOnlyDataStatements(): void
     {
@@ -84,6 +88,8 @@ final class RuntimePrivilegesTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testALockoutIssuesOnlyDataStatements(): void
     {
@@ -103,6 +109,8 @@ final class RuntimePrivilegesTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testGeneratingAndRedeemingRecoveryCodesIssuesOnlyDataStatements(): void
     {
@@ -117,6 +125,8 @@ final class RuntimePrivilegesTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testPruningIssuesOnlyDataStatements(): void
     {

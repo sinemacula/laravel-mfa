@@ -238,6 +238,8 @@ final class TotpEnrollmentStarterTest extends TestCase
      * found.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testRestartingDiscardsTheOldSecretAndGrant(): void
     {
@@ -257,6 +259,8 @@ final class TotpEnrollmentStarterTest extends TestCase
      * Its grant is not found when that sign-in comes back.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testARestartFromAnotherSignInDiscardsThePendingFactor(): void
     {
@@ -290,6 +294,8 @@ final class TotpEnrollmentStarterTest extends TestCase
      * passes.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testConfirmingRecordsTheStep(): void
     {
@@ -315,6 +321,8 @@ final class TotpEnrollmentStarterTest extends TestCase
      * Whatever else is configured.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testTheWindowIsTheGrantsApplicationsOwn(): void
     {
@@ -331,6 +339,8 @@ final class TotpEnrollmentStarterTest extends TestCase
      * Until it is confirmed.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPendingFactorIsNeitherUsableNorOffered(): void
     {

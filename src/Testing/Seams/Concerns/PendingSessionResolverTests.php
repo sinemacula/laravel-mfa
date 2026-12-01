@@ -25,6 +25,8 @@ trait PendingSessionResolverTests
 {
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testPendingSessionResolverFindsNoneWithoutACredential(): void
     {
@@ -35,6 +37,8 @@ trait PendingSessionResolverTests
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testPendingSessionResolverRefusesAnInvalidCredential(): void
     {
@@ -45,6 +49,20 @@ trait PendingSessionResolverTests
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
+     */
+    public function testPendingSessionResolverRefusesAMissingCredential(): void
+    {
+        $request = $this->requestWithMissingPendingCredential();
+
+        PendingSessionResolverContract::assertAMissingCredentialIsRefused($this->pendingSessionResolver(), $request, $this->pendingSessionGuard());
+    }
+
+    /**
+     * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testPendingSessionResolverDoesNotRevalidateAnEndedSession(): void
     {
@@ -92,14 +110,25 @@ trait PendingSessionResolverTests
     abstract protected function pendingSessionResolver(): PendingSessionResolver;
 
     /**
+     * A request that does not authenticate with a pending credential.
+     *
      * @return \Illuminate\Http\Request
      */
     abstract protected function requestWithoutPendingCredential(): Request;
 
     /**
-     * An invalid pending credential, or `null` for a resolver that has none.
+     * A request that authenticates with an invalid pending credential, or
+     * `null` for a resolver that has none.
      *
      * @return ?\Illuminate\Http\Request
      */
     abstract protected function requestWithInvalidPendingCredential(): ?Request;
+
+    /**
+     * A request that authenticates with a pending credential but carries none,
+     * or `null` for a resolver that has none.
+     *
+     * @return ?\Illuminate\Http\Request
+     */
+    abstract protected function requestWithMissingPendingCredential(): ?Request;
 }

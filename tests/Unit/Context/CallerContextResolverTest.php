@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace Tests\Unit\Context;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\AuthenticationException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use SineMacula\Laravel\Mfa\Context\Caller;
 use SineMacula\Laravel\Mfa\Context\CallerContext;
@@ -19,7 +20,6 @@ use SineMacula\Laravel\Mfa\Proofs\ProofOwner;
 use SineMacula\Laravel\Mfa\Requirements\Requirement;
 use Tests\Fixtures\Context\Callers;
 use Tests\Fixtures\Context\FixedPendingSessionResolver;
-use Tests\Fixtures\Exceptions\InvalidPendingCredentialException;
 use Tests\Fixtures\Identities\NonEloquentIdentity;
 use Tests\Fixtures\Identities\TestUser;
 use Tests\Fixtures\Requirements\SignInProofs;
@@ -38,6 +38,7 @@ final class CallerContextResolverTest extends TestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testServesTheGuardsPersonWithoutAPendingSession(): void
@@ -57,6 +58,7 @@ final class CallerContextResolverTest extends TestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testServesNobodyButAPerson(): void
@@ -71,6 +73,7 @@ final class CallerContextResolverTest extends TestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testTheBoundSubjectTypeResolverDecides(): void
@@ -88,6 +91,7 @@ final class CallerContextResolverTest extends TestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testServesAPendingSessionTheActionsItAllows(): void
@@ -105,6 +109,7 @@ final class CallerContextResolverTest extends TestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testServesAPendingSessionNothingElse(): void
@@ -119,6 +124,7 @@ final class CallerContextResolverTest extends TestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testServesAPendingMachineNothing(): void
@@ -131,6 +137,7 @@ final class CallerContextResolverTest extends TestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testAnInvalidPendingCredentialPropagates(): void
@@ -139,7 +146,7 @@ final class CallerContextResolverTest extends TestCase
 
         $this->container()->instance(PendingSessionResolver::class, new FixedPendingSessionResolver(invalid: true));
 
-        $this->expectException(InvalidPendingCredentialException::class);
+        $this->expectException(AuthenticationException::class);
 
         $this->resolver()->resolve(Callers::current(), PendingAction::VERIFY);
     }

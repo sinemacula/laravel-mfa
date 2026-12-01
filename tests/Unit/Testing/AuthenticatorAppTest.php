@@ -97,6 +97,8 @@ final class AuthenticatorAppTest extends TestCase
      * another.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testTheRealDriverAcceptsTheCodeOnce(): void
     {

@@ -99,9 +99,10 @@ not who the package serves:
 | A served person falling short         | The whole requirement           | Whether the identity has one         |
 
 The whole requirement is the composed one, any level and the operation's requirement. A forgotten `auth` therefore
-leaves a route closed, not open, and a route machines use does not carry `mfa`. A request carrying a pending credential
-is never answered from the guard's user, even with an active credential beside it, and a pending credential that does
-not validate reaches you as whatever its resolver throws, not as a refusal.
+leaves a route closed, not open, and a route machines use does not carry `mfa`. A request that authenticates with a pending
+credential is never answered from the guard's user, even with an active credential beside it, and a pending credential
+that is missing or does not validate reaches you as the resolver's `AuthenticationException`, not as a refusal. Which
+requests authenticate with one is the resolver's decision, such as the routes that declare it.
 
 The gate only reads. It never calls `SessionTransition`, so a GET revokes nothing, and a stale operation is a step-up
 rather than a demotion of the whole sign-in. A change that leaves a session short hands that to the transition itself.
@@ -214,7 +215,8 @@ information comes through the pending flow.
 ## Guards and tenants
 
 The package places `mfa` straight after authentication in the middleware priority, so `['mfa', 'auth:api']`
-authenticates first and judges the identity `auth:api` selects.
+authenticates first and judges the identity `auth:api` selects. A middleware that establishes a pending credential must
+also run before `mfa`: place it ahead of Laravel's `AuthenticatesRequests` in the priority list.
 
 Whatever `ActiveTenantResolver` or the application selection reads must be set before `mfa` runs, whether or not you
 replace the priority list. A tenant of `null` adds no tenant part, so with a tenant not yet selected at the gate that

@@ -158,6 +158,8 @@ final class DeliveredEnrollmentStarterTest extends TestCase
      * The code still confirms.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testALaterChangeOnTheIdentityDoesNotRedirect(): void
     {
@@ -216,6 +218,8 @@ final class DeliveredEnrollmentStarterTest extends TestCase
      * Refused with how long to wait, leaving nothing.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testASendingCapRollsTheStartBackAndARestartDoesNotResetIt(): void
     {
@@ -241,6 +245,8 @@ final class DeliveredEnrollmentStarterTest extends TestCase
      * another destination may still be sent to.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testARestartDoesNotResetTheCapOnADestination(): void
     {
@@ -265,6 +271,8 @@ final class DeliveredEnrollmentStarterTest extends TestCase
      * destination need not wait.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testARestartWaitsOutTheCooldownOfADestination(): void
     {
@@ -291,6 +299,8 @@ final class DeliveredEnrollmentStarterTest extends TestCase
      * An enrolment code fails as a sign-in or step-up code, and the reverse.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testCodesOfOnePurposeMatchNothingElse(): void
     {
@@ -317,6 +327,8 @@ final class DeliveredEnrollmentStarterTest extends TestCase
      * A used one reports as the gateway does.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAChallengeThatIsGoneCountsNothing(): void
     {
@@ -343,6 +355,8 @@ final class DeliveredEnrollmentStarterTest extends TestCase
      * It passes once.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAConfirmationNamesItsChallenge(): void
     {
@@ -428,6 +442,8 @@ final class DeliveredEnrollmentStarterTest extends TestCase
      * lacking the bootstrap actions is refused.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testACredentialNeedsTheEnrollmentActions(): void
     {
