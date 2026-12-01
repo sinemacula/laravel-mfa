@@ -174,6 +174,34 @@ final class PasskeyGatewayContractTest extends TestCase
     }
 
     /**
+     * Only a gateway listing no passkeys may give none.
+     *
+     * @return void
+     */
+    public function testRejectsAGatewayThatListsPasskeysWithoutAResponseToCheck(): void
+    {
+        $gateway = new FakePasskeyGateway(['Y3JlZGVudGlhbC1vbmU']);
+
+        PasskeyGatewayContract::assertListsNoPasskeys(new FakePasskeyGateway, $this->passkeyIdentity(), 'web');
+
+        $this->expectException(AssertionFailedError::class);
+        $this->expectExceptionMessage('A gateway that lists passkeys must give a response outside the allowlist to check.');
+
+        PasskeyGatewayContract::assertListsNoPasskeys($gateway, $this->passkeyIdentity(), 'web');
+    }
+
+    /**
+     * The default lists none.
+     *
+     * @return null
+     */
+    #[\Override]
+    protected function passkeyResponseOutsideTheAllowlist(): null
+    {
+        return null;
+    }
+
+    /**
      * @return \SineMacula\Laravel\Mfa\Contracts\PasskeyGateway
      */
     #[\Override]

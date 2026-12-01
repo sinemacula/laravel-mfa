@@ -492,9 +492,9 @@ it holds there, and the kit also checks that the code sent can neither pass for 
 gateway that looks a code up without the part that caller differs in is caught; a caller that differs in both catches
 only a lookup that leaves out both. That caller's attempt may be counted, so leave the factor room for one more failure.
 By default it returns `null` and the check holds trivially. The passkey gateway's kit checks that an assertion from a
-credential the request did not allow never verifies, even when that credential is allowed at verification: override
-`passkeyResponseOutsideTheAllowlist()` to return a credential of the identity to request, another of its own, and a
-response the gateway would verify from the other. By default it returns `null` and the check holds trivially.
+credential the request did not allow never verifies, even when that credential is allowed at verification: it asks
+`passkeyResponseOutsideTheAllowlist()` for a credential of the identity to request, another of its own, and a response
+the gateway would verify from the other, or `null` for a gateway that lists no passkeys, which the kit then checks.
 The pending session resolver's kit asks for `requestWithPendingCredential()`, a request carrying a valid pending
 credential, and `endPendingSession()`, which ends that session as the authentication layer does when it is satisfied,
 expires or is revoked; the session must revalidate as itself until then and not after. By default the resolver has no

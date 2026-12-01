@@ -71,6 +71,7 @@ final class AllowlistPasskeyGatewayKit extends TestCase
     /**
      * @return array{requested: string, other: string, response: array<string, mixed>}
      */
+    #[\Override]
     protected function passkeyResponseOutsideTheAllowlist(): array
     {
         return ['requested' => self::REQUESTED, 'other' => self::OTHER, 'response' => ['id' => self::OTHER]];

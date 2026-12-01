@@ -61,7 +61,7 @@ trait PasskeyGatewayTests
         $outside = $this->passkeyResponseOutsideTheAllowlist();
 
         if ($outside === null) {
-            $this->addToAssertionCount(1);
+            PasskeyGatewayContract::assertListsNoPasskeys($this->passkeyGateway(), $this->passkeyIdentity(), $this->passkeyBinding()->application);
 
             return;
         }
@@ -75,18 +75,6 @@ trait PasskeyGatewayTests
             $outside['response'],
             $this->passkeyClient(),
         );
-    }
-
-    /**
-     * A credential of the identity to request, another of its, and a response
-     * the gateway would verify from the other; `null` (the default) for a
-     * gateway that cannot make one, and the check holds trivially.
-     *
-     * @return ?array{requested: string, other: string, response: array<string, mixed>}
-     */
-    protected function passkeyResponseOutsideTheAllowlist(): ?array
-    {
-        return null;
     }
 
     /**
@@ -115,4 +103,12 @@ trait PasskeyGatewayTests
      * @return \SineMacula\Laravel\Mfa\Proofs\ProofBinding
      */
     abstract protected function passkeyBinding(): ProofBinding;
+
+    /**
+     * Two credentials of the identity and a response the gateway would verify
+     * from the second, or `null` for a gateway that lists no passkeys.
+     *
+     * @return ?array{requested: string, other: string, response: array<string, mixed>}
+     */
+    abstract protected function passkeyResponseOutsideTheAllowlist(): ?array;
 }

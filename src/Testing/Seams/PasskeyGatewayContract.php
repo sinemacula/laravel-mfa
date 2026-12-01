@@ -36,6 +36,20 @@ final class PasskeyGatewayContract
     }
 
     /**
+     * A kit that gives no response outside the allowlist claims the gateway has
+     * no passkeys to make one from.
+     *
+     * @param  \SineMacula\Laravel\Mfa\Contracts\PasskeyGateway  $gateway
+     * @param  \SineMacula\Laravel\Mfa\Contracts\MultiFactorAuthenticatable  $identity
+     * @param  string  $application
+     * @return void
+     */
+    public static function assertListsNoPasskeys(PasskeyGateway $gateway, MultiFactorAuthenticatable $identity, string $application): void
+    {
+        Assert::assertSame([], $gateway->credentialIds($identity, $application), 'A gateway that lists passkeys must give a response outside the allowlist to check.');
+    }
+
+    /**
      * @param  \SineMacula\Laravel\Mfa\Contracts\PasskeyGateway  $gateway
      * @param  \SineMacula\Laravel\Mfa\Contracts\MultiFactorAuthenticatable  $identity
      * @param  \SineMacula\Laravel\Mfa\Proofs\ProofBinding  $binding

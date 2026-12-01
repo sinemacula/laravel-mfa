@@ -138,17 +138,9 @@ final readonly class VerificationService
     {
         $factorId = $this->container->make(PasskeyAssertions::class)->answeringFactor($caller->identity, $submission->response());
 
-        if ($factorId !== null) {
-            return $this->attemptFactor(Submission::assertion($factorId, $submission->response()), $caller, $binding);
-        }
-
-        try {
-            $this->guard->identity($caller->identity);
-        } catch (OperationRefusedException $exception) {
-            return $this->refused($caller, $binding->application, $binding->purpose, $exception->reason, $exception->getMessage(), $binding->sessionId);
-        }
-
-        return $this->attempt($submission, $caller, $binding, null, null);
+        return $factorId === null
+            ? $this->attempt($submission, $caller, $binding, null, null)
+            : $this->attemptFactor(Submission::assertion($factorId, $submission->response()), $caller, $binding);
     }
 
     /**
@@ -354,9 +346,13 @@ final readonly class VerificationService
      */
     private function settleWithoutFactor(#[\SensitiveParameter] Submission $submission, Caller $caller, ProofBinding $binding): CheckOutcome|VerificationResult
     {
-        return $submission->kind === SubmissionKind::PASSKEY_ASSERTION
-            ? $this->routes->unknownPasskey($caller, $binding)
-            : $this->settleRecoveryCode($submission, $caller, $binding);
+        if ($submission->kind !== SubmissionKind::PASSKEY_ASSERTION) {
+            return $this->settleRecoveryCode($submission, $caller, $binding);
+        }
+
+        $this->guard->identity($caller->identity);
+
+        return $this->routes->unknownPasskey($caller, $binding);
     }
 
     /**
