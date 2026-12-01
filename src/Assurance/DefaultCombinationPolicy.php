@@ -355,19 +355,18 @@ final class DefaultCombinationPolicy implements CombinationPolicy
 
     /**
      * What must hold and within what age: the part itself, or for
-     * `unrestricted` each other part asked, met by an unrestricted combination
-     * within the shorter age.
+     * `unrestricted` each part asked, itself included, met by an unrestricted
+     * combination within the shorter age.
      *
      * @param  \SineMacula\Laravel\Mfa\Requirements\Requirement  $requirement
      * @param  \SineMacula\Laravel\Mfa\Enums\RequirementPart  $part
-     * @return non-empty-list<array{\Closure(\SineMacula\Laravel\Mfa\Assurance\Combination): bool, ?int}>
+     * @return list<array{\Closure(\SineMacula\Laravel\Mfa\Assurance\Combination): bool, ?int}>
      */
     private static function conditions(Requirement $requirement, RequirementPart $part): array
     {
         $maxAge = $requirement->maxAge($part);
-        $others = array_values(array_filter($requirement->parts(), static fn (RequirementPart $other): bool => $other !== $part));
 
-        if ($part !== RequirementPart::UNRESTRICTED || $others === []) {
+        if ($part !== RequirementPart::UNRESTRICTED) {
             return [[static fn (Combination $combination): bool => self::provides($combination, $part, $requirement->minimumLevel), $maxAge]];
         }
 
@@ -378,7 +377,7 @@ final class DefaultCombinationPolicy implements CombinationPolicy
                 static fn (Combination $combination): bool => !$combination->isRestricted() && self::provides($combination, $other, $requirement->minimumLevel),
                 $ages === [] ? null : min($ages),
             ];
-        }, $others);
+        }, $requirement->parts());
     }
 
     /**

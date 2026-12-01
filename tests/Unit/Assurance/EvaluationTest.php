@@ -184,15 +184,23 @@ final class EvaluationTest extends TestCase
     }
 
     /**
+     * In whatever order the parts are listed.
+     *
      * @return void
      */
     public function testAnEvaluationJudgingEveryPartAskedPasses(): void
     {
-        $evaluation = new Evaluation(true, true, AssuranceLevel::AAL2, false, false, ['otp', 'mfa'], [RequirementPart::MULTIFACTOR], [RequirementPart::UNRESTRICTED]);
+        $requirement = Requirement::none()->withUnrestricted()->withMinimumLevel(AssuranceLevel::AAL2)->withMultifactor();
 
-        $evaluation->assertJudges(Requirement::none()->withUnrestricted()->withMultifactor());
+        $all     = [RequirementPart::MULTIFACTOR, RequirementPart::MINIMUM_LEVEL, RequirementPart::UNRESTRICTED];
+        $met     = new Evaluation(true, true, AssuranceLevel::AAL2, false, false, ['otp', 'mfa'], $all, []);
+        $unmet   = [RequirementPart::MINIMUM_LEVEL, RequirementPart::MULTIFACTOR];
+        $partial = new Evaluation(true, true, AssuranceLevel::AAL2, false, false, ['otp', 'mfa'], [RequirementPart::UNRESTRICTED], $unmet);
 
-        $this->addToAssertionCount(1);
+        $met->assertJudges($requirement);
+        $partial->assertJudges($requirement);
+
+        self::assertSame($all, $met->met);
     }
 
     /**
