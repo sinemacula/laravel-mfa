@@ -162,13 +162,16 @@ something up.
 
 ## What a confirmation does
 
-| Session | The proof                                                                                            | What follows                                                                                                                                                                            |
-|---------|------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Pending | Goes to `PendingCompletion`, with purpose `enrollment`, and the whole requirement is evaluated again | `$confirmation->verification` holds the result; the session may stay pending, which is not a failure                                                                                    |
-| Active  | Is not recorded, and `StepUp` is not called, because this code was bound to enrolling                | The requirement is evaluated on the proofs the session holds, and the confirmation goes to `SessionTransition` with any shortfall; `$confirmation->completion()` holds what it returned |
+| Session | The proof                                                                                            | What follows                                                                                                                                                                                          |
+|---------|------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Pending | Goes to `PendingCompletion`, with purpose `enrollment`, and the whole requirement is evaluated again | `$confirmation->verification` holds the result; the session may stay pending, which is not a failure                                                                                                  |
+| Active  | Goes to `StepUp`, with purpose `enrollment`, when the session's first factor accepts it              | The requirement is evaluated on the proofs the session holds with this one, and the confirmation goes to `SessionTransition` with any shortfall; `$confirmation->completion()` holds what it returned |
 
-So on an `enrolled` application, an active person's first factor returns the session to pending, or with the default
-transition lets the middleware gate it, and they verify with the new factor.
+So on an `enrolled` application, an active person's first factor meets the requirement it makes, and the session stays
+active. A requirement the new factor does not meet, such as phishing resistance from a TOTP code, still leaves the
+session short. A further factor the session's first factor does not accept, such as an email code after an email
+sign-in, is confirmed but proves nothing for the session. The proof counts as recent verification for operations that
+ask for freshness, as any verification does.
 
 With an identity's first additional factor, when recovery codes are enabled and the first factor followed by this one
 reaches `recovery_codes.level`, a set is generated and returned once. Otherwise the person generates one later.

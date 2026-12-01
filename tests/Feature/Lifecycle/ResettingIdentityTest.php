@@ -849,26 +849,18 @@ final class ResettingIdentityTest extends TestCase
     }
 
     /**
-     * The new factor is then held to the application's own mode.
+     * Confirming the new factor proves it for the session, which then meets the
+     * application's own mode without verifying again.
      *
      * @return void
      *
      * @throws \Throwable
      */
-    public function testOnAnEnrolledApplicationTheReenrolledPersonVerifiesWithTheNewFactor(): void
+    public function testOnAnEnrolledApplicationTheReenrolmentMeetsTheRequirement(): void
     {
         config()->set('mfa.applications.' . self::APPLICATION . '.requirement', 'enrolled');
 
-        $factor  = $this->reenrolledAfterAReset();
-        $refusal = $this->get(self::GATED)->exception;
-
-        self::assertInstanceOf(InsufficientAuthenticationException::class, $refusal);
-        self::assertTrue($refusal->hasConfirmedFactor);
-        self::assertSame([$factor->id], array_column($refusal->offered, 'id'));
-
-        CarbonImmutable::setTestNow(CarbonImmutable::now()->addSeconds(30));
-
-        self::assertTrue(Mfa::verify(Callers::current(), Submission::factor($factor->id, AuthenticatorApp::code($factor)))->isVerified());
+        $this->reenrolledAfterAReset();
 
         $this->get(self::GATED)->assertOk();
     }

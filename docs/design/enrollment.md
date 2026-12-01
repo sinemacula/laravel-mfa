@@ -82,12 +82,15 @@ for the session. The API is in [Enrolment](../guides/enrollment.md).
   evaluates the whole requirement with it, and hands it to `PendingCompletion` as the last write.
   `ProofStoreCompletion::complete()` takes purpose `enrollment` for an additional factor. An accepted proof may leave
   the session pending.
-- Complete on an active session: nothing is recorded and `StepUp` is not called, because the authentication layer's
-  step-up accepts only `step_up` and this code was bound to enrolling. The confirmation proof is evaluated only
-  hypothetically, for recovery codes. `Requirements\SessionReevaluation`, shared with `Lifecycle\FactorRemoval`, then
-  evaluates the requirement on the proofs the session holds and hands the confirmation, with any shortfall, to
-  `SessionTransition`, whatever it finds: an authentication layer judges the session by its own rules and writes its
-  own guard against an issuance racing the change. What the transition returns is the confirmation's `completion()`.
+- Complete on an active session: `ProofAcceptance::enrolled()` hands the proof, purpose `enrollment`, to `StepUp` when
+  the combination policy accepts it after the session's first factor, so verifying the code counts as verification for
+  the session; a further factor it does not accept is confirmed and proves nothing here, while a first additional factor
+  it does not accept is refused (`not_accepted`), as the session could not then verify.
+  `Requirements\SessionReevaluation`, shared with `Lifecycle\FactorRemoval`, then evaluates the requirement on the
+  proofs the session holds, with the handed-over proof added since the store writes after commit, and hands the
+  confirmation, with any shortfall, to `SessionTransition`, whatever it finds: an authentication layer judges the
+  session by its own rules and writes its own guard against an issuance racing the change. What the transition returns
+  is the confirmation's `completion()`; what `StepUp` returned is not handed back. Passkey association does the same.
 - `RecoveryCodes\RecoveryCodeIssuance::withFirstFactor()` issues a set when "first" holds under the lock, the
   application accepts them, and the known first factor followed by the actual confirmation proof reaches the
   application's level. It does not go through the freshness-gated `generate()`.

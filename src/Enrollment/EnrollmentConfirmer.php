@@ -61,8 +61,8 @@ use SineMacula\Laravel\Mfa\Verification\ProofAcceptance;
  * Confirms a pending factor with its first valid code, under the identity's
  * factor lock. Wrong codes count only against the enrolment's own cap, never
  * the identity's or factor's. A refusal after a valid code throws so every
- * write rolls back. On an active session no proof is recorded, since the code
- * was bound to the enrolment.
+ * write rolls back. On an active session the proof steps the session up when it
+ * may follow the session's first factor.
  *
  * @author      Ben Carey <bdmc@sinemacula.co.uk>
  * @copyright   2026 Sine Macula Limited
@@ -380,7 +380,7 @@ final readonly class EnrollmentConfirmer
             return EnrollmentConfirmation::confirmed($summary, $codes, $result->withCompletion($acceptance->handOver($caller, $result)));
         }
 
-        $proofs    = $this->container->make(SessionFirstFactor::class)->proofsOf($identity, $application, $binding->sessionId);
+        $proofs    = $acceptance->enrolled($caller, $proof, $driver->amr(), $type);
         $judgement = $this->container->make(SessionReevaluation::class)->judge($identity, $application, $binding->sessionId, FactorChangeMade::CONFIRMED, $summary, $proofs);
 
         return EnrollmentConfirmation::confirmed($summary, $codes, completion: $judgement->completion());

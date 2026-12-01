@@ -15,7 +15,6 @@ use SineMacula\Laravel\Mfa\Attempts\LockedFactors;
 use SineMacula\Laravel\Mfa\Context\Caller;
 use SineMacula\Laravel\Mfa\Context\CallerContext;
 use SineMacula\Laravel\Mfa\Context\CallerContextResolver;
-use SineMacula\Laravel\Mfa\Context\SessionFirstFactor;
 use SineMacula\Laravel\Mfa\Contracts\EloquentFactor;
 use SineMacula\Laravel\Mfa\Contracts\MultiFactorAuthenticatable;
 use SineMacula\Laravel\Mfa\Contracts\SubjectTypeResolver;
@@ -233,7 +232,7 @@ final readonly class PasskeyChangeGate
             return new PasskeyAssociationResult($summary, $codes, $result->withCompletion($acceptance->handOver($caller, $result)));
         }
 
-        $proofs    = $this->container->make(SessionFirstFactor::class)->proofsOf($identity, $application, $registration->binding->sessionId);
+        $proofs    = $acceptance->enrolled($caller, $proof, [], PasskeyAssertions::TYPE);
         $judgement = $this->container->make(SessionReevaluation::class)
             ->judge($identity, $application, $registration->binding->sessionId, FactorChangeMade::PASSKEY_REGISTERED, $summary, $proofs);
 

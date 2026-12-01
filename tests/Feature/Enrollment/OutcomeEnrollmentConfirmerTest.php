@@ -15,6 +15,7 @@ use SineMacula\Laravel\Mfa\Attempts\ChallengeCounters;
 use SineMacula\Laravel\Mfa\Codes\PackageChallengeGateway;
 use SineMacula\Laravel\Mfa\Context\CallerContext;
 use SineMacula\Laravel\Mfa\Contracts\FirstFactorResolver;
+use SineMacula\Laravel\Mfa\Contracts\IdentityRequirement;
 use SineMacula\Laravel\Mfa\Contracts\PendingCompletion;
 use SineMacula\Laravel\Mfa\Contracts\ProofStore;
 use SineMacula\Laravel\Mfa\Contracts\Reauthenticator;
@@ -76,8 +77,8 @@ use Tests\Fixtures\Verification\Dumps;
 use Tests\TestCase;
 
 /**
- * A pending session's proof goes to `PendingCompletion`, an active session's
- * shortfall to `SessionTransition`; a refusal rolls it all back.
+ * A pending session's proof goes to `PendingCompletion`, an active session's to
+ * `StepUp` and then `SessionTransition`; a refusal rolls it all back.
  *
  * @author      Ben Carey <bdmc@sinemacula.co.uk>
  * @copyright   2026 Sine Macula Limited
@@ -286,15 +287,15 @@ final class OutcomeEnrollmentConfirmerTest extends TestCase
     }
 
     /**
-     * `StepUp` is not called; the bound transition still judges the session and
-     * its result is the completion.
+     * With the enrolment's purpose; the bound transition then judges the
+     * session, and its result, not the step-up's, is the completion.
      *
      * @return void
      */
-    public function testAnActiveSessionRecordsNoProof(): void
+    public function testAnActiveSessionIsSteppedUpByTheConfirmation(): void
     {
         $user       = $this->reauthenticatedPerson();
-        $stepUp     = new CheckingCompletion(self::SESSION);
+        $stepUp     = new CheckingCompletion(self::SESSION, completion: new \stdClass);
         $completion = new \stdClass;
         $transition = new RecordingSessionTransition($completion);
 
@@ -307,8 +308,13 @@ final class OutcomeEnrollmentConfirmerTest extends TestCase
 
         self::assertTrue($confirmation->isConfirmed());
         self::assertNull($confirmation->verification);
-        self::assertSame([], $this->furtherProofs($user));
-        self::assertSame([], $stepUp->accepted);
+        self::assertCount(1, $stepUp->accepted);
+
+        $proof = $stepUp->accepted[0]->proof;
+
+        self::assertSame(ProofKind::ADDITIONAL_FACTOR, $proof?->kind);
+        self::assertSame(Purpose::ENROLLMENT, $proof->binding->purpose);
+        self::assertSame($start->factor?->id, $proof->reference);
         self::assertCount(1, $transition->changes);
         self::assertSame($completion, $confirmation->completion());
 
@@ -348,8 +354,36 @@ final class OutcomeEnrollmentConfirmerTest extends TestCase
     }
 
     /**
-     * Where verification is required, the first factor leaves an active session
-     * short.
+     * Where enrolling makes verification required, the confirmation's own proof
+     * meets it, and is recorded for the session.
+     *
+     * @return void
+     */
+    public function testTheFirstFactorMeetsTheRequirementItMakes(): void
+    {
+        $this->enableApplication(['requirement' => 'enrolled']);
+
+        $user       = $this->reauthenticatedPerson();
+        $transition = new RecordingSessionTransition;
+
+        $this->container()->instance(SessionTransition::class, $transition);
+
+        $start = $this->startedTotp();
+
+        self::assertTrue($this->mfa()->confirmEnrollment(Callers::current(), $this->grantOf($start), $this->appCode($start))->isConfirmed());
+        self::assertCount(1, $transition->changes);
+        self::assertSame([], $transition->shortfalls());
+
+        $proofs = $this->furtherProofs($user);
+
+        self::assertCount(1, $proofs);
+        self::assertSame(Purpose::ENROLLMENT, $proofs[0]->binding->purpose);
+        self::assertSame($start->factor?->id, $proofs[0]->reference);
+    }
+
+    /**
+     * A requirement the confirmation's proof does not meet still leaves an
+     * active session short.
      *
      * @return void
      */
@@ -359,8 +393,12 @@ final class OutcomeEnrollmentConfirmerTest extends TestCase
 
         $this->reauthenticatedPerson();
 
+        $policy = self::createStub(IdentityRequirement::class);
+        $policy->method('requirementFor')->willReturn(Requirement::none()->withPhishingResistance());
+
         $transition = new RecordingSessionTransition;
 
+        $this->container()->instance(IdentityRequirement::class, $policy);
         $this->container()->instance(SessionTransition::class, $transition);
 
         $start = $this->startedTotp();
@@ -368,7 +406,33 @@ final class OutcomeEnrollmentConfirmerTest extends TestCase
         self::assertTrue($this->mfa()->confirmEnrollment(Callers::current(), $this->grantOf($start), $this->appCode($start))->isConfirmed());
         self::assertCount(1, $transition->shortfalls());
         self::assertSame(self::APPLICATION, $transition->changes[0]->application);
-        self::assertTrue($transition->changes[0]->outstanding?->asks(RequirementPart::ADDITIONAL_VERIFICATION));
+        self::assertTrue($transition->changes[0]->outstanding?->asks(RequirementPart::PHISHING_RESISTANCE));
+    }
+
+    /**
+     * A further factor the session's first factor does not accept is still
+     * confirmed, but proves nothing for this session.
+     *
+     * @return void
+     */
+    public function testAFurtherFactorNotAcceptedAfterTheFirstFactorIsNotSteppedUp(): void
+    {
+        $user = $this->signedInPerson();
+
+        $this->container()->make(ProofStore::class)->record($user, $this->emailFirstFactor($user, self::SESSION));
+        $this->recordStepUp($user, $this->totpFactor($user, ['application' => self::APPLICATION]));
+
+        $stepUp     = new CheckingCompletion(self::SESSION);
+        $transition = new RecordingSessionTransition;
+
+        $this->container()->instance(StepUp::class, $stepUp);
+        $this->container()->instance(SessionTransition::class, $transition);
+
+        $start = $this->startedEmail();
+
+        self::assertTrue($this->mfa()->confirmEnrollment(Callers::current(), $this->grantOf($start), (string) $this->mailbox->lastCodeTo(self::ADDRESS))->isConfirmed());
+        self::assertSame([], $stepUp->accepted);
+        self::assertCount(1, $transition->changes);
     }
 
     /**

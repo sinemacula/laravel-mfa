@@ -90,8 +90,8 @@ final class ProofStoreCompletionTest extends TestCase
     }
 
     /**
-     * So is a sign-in completed alone on an active session; neither returns
-     * anything.
+     * So are a sign-in completed alone and an enrolment confirmed on an active
+     * session; none returns anything.
      *
      * @return void
      */
@@ -107,6 +107,11 @@ final class ProofStoreCompletionTest extends TestCase
 
         self::assertNull($seam->stepUp(Callers::current(), $this->resultOf($signIn)));
         self::assertSame([$proof->toArray(), $signIn->toArray()], $this->storedArrays());
+
+        $enrollment = $this->proof(Purpose::ENROLLMENT);
+
+        self::assertNull($seam->stepUp(Callers::current(), $this->resultOf($enrollment)));
+        self::assertSame([$proof->toArray(), $signIn->toArray(), $enrollment->toArray()], $this->storedArrays());
     }
 
     /**
@@ -160,7 +165,6 @@ final class ProofStoreCompletionTest extends TestCase
      */
     public function testAStepUpIsRefusedWhatAnActiveSessionCannotTake(): void
     {
-        $this->assertNotAccepted(fn () => $this->stepUp()->stepUp(Callers::current(), $this->resultOf($this->proof(Purpose::ENROLLMENT))));
         $this->assertNotAccepted(fn () => $this->stepUp()->stepUp(Callers::current(), $this->resultOf($this->proof(Purpose::REAUTHENTICATE))));
 
         $this->assertNotAccepted(function (): void {
