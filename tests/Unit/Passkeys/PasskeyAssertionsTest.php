@@ -31,6 +31,7 @@ use SineMacula\Laravel\Mfa\Passkeys\PasskeyAssertions;
 use SineMacula\Laravel\Mfa\Passkeys\PasskeyAssociations;
 use SineMacula\Laravel\Mfa\Proofs\Proof;
 use SineMacula\Laravel\Mfa\Proofs\ProofBinding;
+use SineMacula\Laravel\Mfa\Proofs\ProofOwner;
 use SineMacula\Laravel\Mfa\Requirements\Requirement;
 use SineMacula\Laravel\Mfa\Verification\ChallengeRequests;
 use SineMacula\Laravel\Mfa\Verification\Submission;
@@ -98,6 +99,33 @@ final class PasskeyAssertionsTest extends TestCase
         self::assertSame([[self::CREDENTIAL]], $this->gateway->requested);
         self::assertSame([self::APPLICATION], $this->gateway->listedFor);
         self::assertSame(self::SESSION, $request->options['session']);
+    }
+
+    /**
+     * The gateway is never asked for an empty allowlist.
+     *
+     * @return void
+     *
+     * @throws \Throwable
+     */
+    public function testNoCredentialsRequestNothing(): void
+    {
+        $owner   = ProofOwner::of($this->user);
+        $binding = new ProofBinding($owner->type, $owner->key, self::APPLICATION, self::SESSION, Purpose::STEP_UP);
+
+        try {
+            $this->assertions()->request($this->user, $binding, [], ClientContext::unknown());
+
+            self::fail('An empty allowlist must be refused.');
+        } catch (OperationRefusedException $exception) {
+            self::assertTrue($exception->byPackage);
+            self::assertSame(FailureReason::NOT_FOUND, $exception->reason);
+        }
+
+        self::assertSame([], $this->gateway->requested);
+        $options = $this->assertions()->request($this->user, $binding, [self::CREDENTIAL], ClientContext::unknown());
+
+        self::assertSame([self::CREDENTIAL], $options['allowCredentials']);
     }
 
     /**

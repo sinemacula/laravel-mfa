@@ -9,13 +9,14 @@ use SineMacula\Laravel\Mfa\Context\ClientContext;
 use SineMacula\Laravel\Mfa\Contracts\MultiFactorAuthenticatable;
 use SineMacula\Laravel\Mfa\Contracts\PasskeyGateway;
 use SineMacula\Laravel\Mfa\Enums\FailureReason;
+use SineMacula\Laravel\Mfa\Exceptions\OperationRefusedException;
 use SineMacula\Laravel\Mfa\Passkeys\PasskeyAssertion;
 use SineMacula\Laravel\Mfa\Proofs\ProofBinding;
 
 /**
- * Issues a fresh challenge per request and verifies a response only to the
- * binding's latest one, once, from a credential allowed at verification and,
- * when it keeps it, by the request.
+ * Refuses an empty allowlist, issues a fresh challenge per request and verifies
+ * a response only to the binding's latest one, once, from a credential allowed
+ * at verification and, when it keeps it, by the request.
  *
  * @author      Ben Carey <bdmc@sinemacula.co.uk>
  * @copyright   2026 Sine Macula Limited
@@ -73,10 +74,14 @@ final class CeremonyPasskeyGateway implements PasskeyGateway
      * @param  list<string>  $credentialIds
      * @param  \SineMacula\Laravel\Mfa\Context\ClientContext  $client
      * @return array<string, mixed>
+     *
+     * @throws \SineMacula\Laravel\Mfa\Exceptions\OperationRefusedException
      */
     #[\Override]
     public function requestAssertion(MultiFactorAuthenticatable $identity, ProofBinding $binding, #[\SensitiveParameter] array $credentialIds, ClientContext $client): array
     {
+        OperationRefusedException::unless($credentialIds !== [], FailureReason::NOT_FOUND, 'No credential is allowed.');
+
         $challenge = 'challenge-' . ++$this->issued;
 
         $this->ceremonies[self::key($binding)] = ['challenge' => $challenge, 'allowed' => $credentialIds];

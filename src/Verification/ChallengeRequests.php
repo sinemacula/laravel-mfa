@@ -205,7 +205,7 @@ final readonly class ChallengeRequests
      */
     private function assertionUnderLock(Caller $caller, ProofBinding $binding, (EloquentFactor&Model)|null $factor): array
     {
-        $model  = $factor ?? new (ConfiguredModels::factor($this->container->make(Repository::class)));
+        $model  = new (ConfiguredModels::factor($this->container->make(Repository::class)));
         $result = [];
 
         $outcome = $this->attempts->throttled(
