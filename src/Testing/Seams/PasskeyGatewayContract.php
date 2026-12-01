@@ -10,6 +10,7 @@ use SineMacula\Laravel\Mfa\Contracts\MultiFactorAuthenticatable;
 use SineMacula\Laravel\Mfa\Contracts\PasskeyGateway;
 use SineMacula\Laravel\Mfa\Enums\FailureReason;
 use SineMacula\Laravel\Mfa\Exceptions\OperationRefusedException;
+use SineMacula\Laravel\Mfa\Passkeys\PasskeyAssertion;
 use SineMacula\Laravel\Mfa\Proofs\ProofBinding;
 
 /**
@@ -85,15 +86,17 @@ final class PasskeyGatewayContract
     }
 
     /**
-     * Requests an assertion allowing `$requested` alone, then verifies a
-     * response from `$other` with `$other` allowed at verification.
+     * Each ceremony allows `$requested` alone: a response from it verifies,
+     * then one from `$other` does not, though `$other` is allowed at
+     * verification. `$respond` answers the options just issued as the
+     * credential named.
      *
      * @param  \SineMacula\Laravel\Mfa\Contracts\PasskeyGateway  $gateway
      * @param  \SineMacula\Laravel\Mfa\Contracts\MultiFactorAuthenticatable  $identity
      * @param  \SineMacula\Laravel\Mfa\Proofs\ProofBinding  $binding
      * @param  string  $requested
      * @param  string  $other
-     * @param  array<string, mixed>  $response
+     * @param  \Closure(string, array<string, mixed>): array<string, mixed>  $respond
      * @param  \SineMacula\Laravel\Mfa\Context\ClientContext  $client
      * @return void
      */
@@ -103,13 +106,21 @@ final class PasskeyGatewayContract
         ProofBinding $binding,
         string $requested,
         string $other,
-        array $response,
+        \Closure $respond,
         ClientContext $client,
     ): void {
-        $gateway->requestAssertion($identity, $binding, [$requested], $client);
+        $options = $gateway->requestAssertion($identity, $binding, [$requested], $client);
+
+        Assert::assertInstanceOf(
+            PasskeyAssertion::class,
+            $gateway->verifyAssertion($identity, $binding, [$requested], $respond($requested, $options), $client),
+            'An assertion from the credential the request allowed must verify, or the check below proves nothing.',
+        );
+
+        $options = $gateway->requestAssertion($identity, $binding, [$requested], $client);
 
         self::assertDoesNotVerify(
-            static fn () => $gateway->verifyAssertion($identity, $binding, [$other], $response, $client),
+            static fn () => $gateway->verifyAssertion($identity, $binding, [$other], $respond($other, $options), $client),
             'An assertion from a credential the request did not allow must never verify.',
         );
     }

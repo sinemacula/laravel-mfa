@@ -47,7 +47,6 @@ final class FakePasskeyGateway implements PasskeyGateway
      * @param  bool  $checksResponse
      * @param  ?\SineMacula\Laravel\Mfa\Exceptions\OperationRefusedException  $refusal
      * @param  ?\Throwable  $requestRefusal
-     * @param  bool  $checksIssued
      */
     public function __construct(
 
@@ -71,9 +70,6 @@ final class FakePasskeyGateway implements PasskeyGateway
 
         /** Thrown by every assertion request. */
         public ?\Throwable $requestRefusal = null,
-
-        /** Whether a credential the binding's last request did not allow verifies nothing, as it must. */
-        public bool $checksIssued = true,
     ) {}
 
     /**
@@ -162,7 +158,7 @@ final class FakePasskeyGateway implements PasskeyGateway
     {
         $issued = $this->issued[self::key($binding)] ?? null;
 
-        return !$this->checksIssued || $issued === null || !$this->assertion instanceof PasskeyAssertion || in_array($this->assertion->credentialId, $issued, true);
+        return $issued === null || !$this->assertion instanceof PasskeyAssertion || in_array($this->assertion->credentialId, $issued, true);
     }
 
     /**

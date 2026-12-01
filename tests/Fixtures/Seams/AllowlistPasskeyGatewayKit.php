@@ -6,19 +6,17 @@ namespace Tests\Fixtures\Seams;
 
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
-use SineMacula\Laravel\Mfa\Assurance\ObservedProperties;
 use SineMacula\Laravel\Mfa\Contracts\MultiFactorAuthenticatable;
 use SineMacula\Laravel\Mfa\Contracts\PasskeyGateway;
 use SineMacula\Laravel\Mfa\Enums\Purpose;
-use SineMacula\Laravel\Mfa\Passkeys\PasskeyAssertion;
 use SineMacula\Laravel\Mfa\Proofs\ProofBinding;
 use SineMacula\Laravel\Mfa\Testing\Seams\Concerns\PasskeyGatewayTests;
 use Tests\Fixtures\Identities\NonEloquentIdentity;
-use Tests\Fixtures\Passkeys\FakePasskeyGateway;
+use Tests\Fixtures\Passkeys\CeremonyPasskeyGateway;
 
 /**
- * The passkey gateway kit over a gateway that answers from a credential the
- * request did not allow, for running its checks as PHPUnit does.
+ * The passkey gateway kit over a gateway that runs each ceremony, for running
+ * its checks as PHPUnit does.
  *
  * @author      Ben Carey <bdmc@sinemacula.co.uk>
  * @copyright   2026 Sine Macula Limited
@@ -37,7 +35,10 @@ final class AllowlistPasskeyGatewayKit extends TestCase
     private const string OTHER = 'Y3JlZGVudGlhbC10d28';
 
     /** @var bool Whether the gateway keeps the allowlist it issued. */
-    public bool $checksIssued = true;
+    public bool $keepsAllowlist = true;
+
+    /** @var bool Whether the gateway verifies a valid response at all. */
+    public bool $verifies = true;
 
     /**
      * @return \SineMacula\Laravel\Mfa\Contracts\PasskeyGateway
@@ -45,9 +46,7 @@ final class AllowlistPasskeyGatewayKit extends TestCase
     #[\Override]
     protected function passkeyGateway(): PasskeyGateway
     {
-        $answer = new PasskeyAssertion(self::OTHER, new ObservedProperties(userPresence: true));
-
-        return new FakePasskeyGateway([self::REQUESTED, self::OTHER], $answer, checksIssued: $this->checksIssued);
+        return new CeremonyPasskeyGateway([self::REQUESTED, self::OTHER], $this->keepsAllowlist, $this->verifies);
     }
 
     /**
@@ -69,11 +68,13 @@ final class AllowlistPasskeyGatewayKit extends TestCase
     }
 
     /**
-     * @return array{requested: string, other: string, response: array<string, mixed>}
+     * @return array{requested: string, other: string, respond: \Closure(string, array<string, mixed>): array<string, mixed>}
      */
     #[\Override]
-    protected function passkeyResponseOutsideTheAllowlist(): array
+    protected function passkeyCredentialsToAssert(): array
     {
-        return ['requested' => self::REQUESTED, 'other' => self::OTHER, 'response' => ['id' => self::OTHER]];
+        $respond = static fn (string $credential, array $options): array => ['id' => $credential, 'challenge' => $options['challenge'] ?? null];
+
+        return ['requested' => self::REQUESTED, 'other' => self::OTHER, 'respond' => $respond];
     }
 }

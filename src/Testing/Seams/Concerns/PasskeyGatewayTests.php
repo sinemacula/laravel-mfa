@@ -58,9 +58,9 @@ trait PasskeyGatewayTests
      */
     public function testPasskeyGatewayNeverVerifiesACredentialTheRequestDidNotAllow(): void
     {
-        $outside = $this->passkeyResponseOutsideTheAllowlist();
+        $credentials = $this->passkeyCredentialsToAssert();
 
-        if ($outside === null) {
+        if ($credentials === null) {
             PasskeyGatewayContract::assertListsNoPasskeys($this->passkeyGateway(), $this->passkeyIdentity(), $this->passkeyBinding()->application);
 
             return;
@@ -70,9 +70,9 @@ trait PasskeyGatewayTests
             $this->passkeyGateway(),
             $this->passkeyIdentity(),
             $this->passkeyBinding(),
-            $outside['requested'],
-            $outside['other'],
-            $outside['response'],
+            $credentials['requested'],
+            $credentials['other'],
+            $credentials['respond'],
             $this->passkeyClient(),
         );
     }
@@ -105,10 +105,10 @@ trait PasskeyGatewayTests
     abstract protected function passkeyBinding(): ProofBinding;
 
     /**
-     * Two credentials of the identity and a response the gateway would verify
-     * from the second, or `null` for a gateway that lists no passkeys.
+     * Two credentials of the identity and a closure answering the options a
+     * request issued as either, or `null` for a gateway that lists no passkeys.
      *
-     * @return ?array{requested: string, other: string, response: array<string, mixed>}
+     * @return ?array{requested: string, other: string, respond: \Closure(string, array<string, mixed>): array<string, mixed>}
      */
-    abstract protected function passkeyResponseOutsideTheAllowlist(): ?array;
+    abstract protected function passkeyCredentialsToAssert(): ?array;
 }

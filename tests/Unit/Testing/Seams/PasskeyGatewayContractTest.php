@@ -165,10 +165,28 @@ final class PasskeyGatewayContractTest extends TestCase
     {
         $kit = new AllowlistPasskeyGatewayKit('kit');
 
-        $kit->checksIssued = false;
+        $kit->keepsAllowlist = false;
 
         $this->expectException(AssertionFailedError::class);
         $this->expectExceptionMessage('An assertion from a credential the request did not allow must never verify.');
+
+        $kit->testPasskeyGatewayNeverVerifiesACredentialTheRequestDidNotAllow();
+    }
+
+    /**
+     * So a gateway refusing everything cannot pass for one that keeps the
+     * allowlist.
+     *
+     * @return void
+     */
+    public function testRejectsAGatewayThatVerifiesNothingTheRequestAllowed(): void
+    {
+        $kit = new AllowlistPasskeyGatewayKit('kit');
+
+        $kit->verifies = false;
+
+        $this->expectException(AssertionFailedError::class);
+        $this->expectExceptionMessage('An assertion from the credential the request allowed must verify, or the check below proves nothing.');
 
         $kit->testPasskeyGatewayNeverVerifiesACredentialTheRequestDidNotAllow();
     }
@@ -196,7 +214,7 @@ final class PasskeyGatewayContractTest extends TestCase
      * @return null
      */
     #[\Override]
-    protected function passkeyResponseOutsideTheAllowlist(): null
+    protected function passkeyCredentialsToAssert(): null
     {
         return null;
     }

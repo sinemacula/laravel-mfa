@@ -132,7 +132,8 @@ final readonly class PasskeyAssertions
             return null;
         }
 
-        return $this->associations->ownedCredential($id, ProofOwner::of($identity))?->factor_id;
+        // Unlocked, as the identity's lock is not held yet
+        return $this->associations->ownedCredential($id, ProofOwner::of($identity), false)?->factor_id;
     }
 
     /**

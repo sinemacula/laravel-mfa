@@ -493,8 +493,9 @@ gateway that looks a code up without the part that caller differs in is caught; 
 only a lookup that leaves out both. That caller's attempt may be counted, so leave the factor room for one more failure.
 By default it returns `null` and the check holds trivially. The passkey gateway's kit checks that an assertion from a
 credential the request did not allow never verifies, even when that credential is allowed at verification: it asks
-`passkeyResponseOutsideTheAllowlist()` for a credential of the identity to request, another of its own, and a response
-the gateway would verify from the other, or `null` for a gateway that lists no passkeys, which the kit then checks.
+`passkeyCredentialsToAssert()` for a credential of the identity to request, another of its own, and a closure answering
+the options a request issued as either, or `null` for a gateway that lists no passkeys, which the kit then checks. An
+assertion from the requested credential must verify first, so a gateway that verifies nothing does not pass.
 The pending session resolver's kit asks for `requestWithPendingCredential()`, a request carrying a valid pending
 credential, and `endPendingSession()`, which ends that session as the authentication layer does when it is satisfied,
 expires or is revoked; the session must revalidate as itself until then and not after. By default the resolver has no
