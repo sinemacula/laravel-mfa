@@ -7,6 +7,7 @@ namespace Tests\Feature\Http;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use PHPUnit\Framework\Attributes\CoversClass;
+use SineMacula\Laravel\Mfa\Contracts\MultiFactorAuthenticatable;
 use SineMacula\Laravel\Mfa\Contracts\ProofStore;
 use SineMacula\Laravel\Mfa\Contracts\SessionTransition;
 use SineMacula\Laravel\Mfa\Enrollment\EnrollmentConfirmer;
@@ -26,8 +27,9 @@ use Tests\Fixtures\Identities\FactorHolder;
 use Tests\TestCase;
 
 /**
- * On an `enrolled` application a confirmed first factor gates the session until
- * the person verifies with it.
+ * On an `enrolled` application a confirmed first factor meets the requirement
+ * it makes on its own session, and gates a later sign-in until the person
+ * verifies with it.
  *
  * @author      Ben Carey <bdmc@sinemacula.co.uk>
  * @copyright   2026 Sine Macula Limited
@@ -64,9 +66,9 @@ final class EnrolledFactorGateTest extends TestCase
      *
      * @throws \Throwable
      */
-    public function testAConfirmedFirstFactorGatesThePersonUntilTheyVerifyWithIt(): void
+    public function testAConfirmedFirstFactorGatesALaterSignInUntilTheyVerifyWithIt(): void
     {
-        $this->reauthenticatedPerson();
+        $user = $this->reauthenticatedPerson();
 
         $this->get(self::GATED)->assertOk();
 
@@ -74,6 +76,10 @@ final class EnrolledFactorGateTest extends TestCase
 
         self::assertInstanceOf(MiddlewareSessionTransition::class, $this->container()->make(SessionTransition::class));
         self::assertTrue($this->mfa()->confirmEnrollment(Callers::current(), $this->grantOf($start), $this->appCode($start))->isConfirmed());
+
+        $this->get(self::GATED)->assertOk();
+
+        $this->signInAgain($user);
 
         $factor  = $this->pendingFactorOf($start);
         $refusal = $this->get(self::GATED)->exception;
@@ -99,7 +105,7 @@ final class EnrolledFactorGateTest extends TestCase
      *
      * @throws \Throwable
      */
-    public function testAnIdentityOnTheTraitDefaultsIsGatedOnceConfirmedUntilItVerifies(): void
+    public function testAnIdentityOnTheTraitDefaultsIsGatedOnALaterSignInUntilItVerifies(): void
     {
         $holder = FactorHolder::query()->create(['email' => self::ACCOUNT]);
         $other  = FactorHolder::query()->create(['email' => 'other@example.test']);
@@ -119,6 +125,10 @@ final class EnrolledFactorGateTest extends TestCase
         $this->get(self::GATED)->assertOk();
 
         self::assertTrue($this->mfa()->confirmEnrollment(Callers::current(), $this->grantOf($start), $this->appCode($start))->isConfirmed());
+
+        $this->get(self::GATED)->assertOk();
+
+        $this->signInAgain($holder);
 
         $factor  = $this->pendingFactorOf($start);
         $refusal = $this->get(self::GATED)->exception;
@@ -174,5 +184,17 @@ final class EnrolledFactorGateTest extends TestCase
     protected function defineRoutes(mixed $router): void
     {
         $router->get(self::GATED, static fn (): string => 'reached')->middleware('mfa');
+    }
+
+    /**
+     * A new sign-in on the first factor alone.
+     *
+     * @param  \SineMacula\Laravel\Mfa\Contracts\MultiFactorAuthenticatable  $identity
+     * @return void
+     */
+    private function signInAgain(MultiFactorAuthenticatable $identity): void
+    {
+        $this->beginSignIn($identity, 'sign-in-2');
+        $this->recordFirstFactor($identity, 'sign-in-2');
     }
 }

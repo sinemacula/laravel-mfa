@@ -123,10 +123,11 @@ final class EnrollmentQueryBudgetTest extends PerformanceContractTestCase
         $grant = $this->grantOf($start);
         $code  = $this->appCode($start);
 
-        // Reads: lock 4, proof 2, issuance 2, set's lock 2, evaluation 2.
+        // Reads: lock 4, proof 2, issuance 2, set's lock 2, step-up 1,
+        // evaluation 2.
         // Writes: slot 1, lock 1, step 3, obligation 1, set 3, returned 1, and
         // one per code.
-        $confirmation = $this->assertQueryBudget(12, $writes, fn (): EnrollmentConfirmation => $this->mfa()->confirmEnrollment(Callers::current(), $grant, $code));
+        $confirmation = $this->assertQueryBudget(13, $writes, fn (): EnrollmentConfirmation => $this->mfa()->confirmEnrollment(Callers::current(), $grant, $code));
 
         self::assertTrue($confirmation->isConfirmed());
         self::assertCount($count, $confirmation->recoveryCodes);
@@ -143,9 +144,9 @@ final class EnrollmentQueryBudgetTest extends PerformanceContractTestCase
         $grant = $this->grantOf($start);
         $code  = $this->appCode($start);
 
-        // Reads: lock 4, proof 1, evaluation 2.
+        // Reads: lock 4, proof 1, step-up 1, evaluation 2.
         // Writes: slot 1, lock 1, step 3, obligation 1, returned 1.
-        $confirmation = $this->assertQueryBudget(7, 7, fn (): EnrollmentConfirmation => $this->mfa()->confirmEnrollment(Callers::current(), $grant, $code));
+        $confirmation = $this->assertQueryBudget(8, 7, fn (): EnrollmentConfirmation => $this->mfa()->confirmEnrollment(Callers::current(), $grant, $code));
 
         self::assertTrue($confirmation->isConfirmed());
         self::assertSame([], $confirmation->recoveryCodes);
