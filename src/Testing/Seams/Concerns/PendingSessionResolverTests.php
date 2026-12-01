@@ -52,6 +52,18 @@ trait PendingSessionResolverTests
      *
      * @throws \Illuminate\Auth\AuthenticationException
      */
+    public function testPendingSessionResolverRefusesAMissingCredential(): void
+    {
+        $request = $this->requestWithMissingPendingCredential();
+
+        PendingSessionResolverContract::assertAMissingCredentialIsRefused($this->pendingSessionResolver(), $request, $this->pendingSessionGuard());
+    }
+
+    /**
+     * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
+     */
     public function testPendingSessionResolverDoesNotRevalidateAnEndedSession(): void
     {
         PendingSessionResolverContract::assertAnEndedSessionDoesNotRevalidate(
@@ -111,4 +123,12 @@ trait PendingSessionResolverTests
      * @return ?\Illuminate\Http\Request
      */
     abstract protected function requestWithInvalidPendingCredential(): ?Request;
+
+    /**
+     * A request that authenticates with a pending credential but carries none,
+     * or `null` for a resolver that has none.
+     *
+     * @return ?\Illuminate\Http\Request
+     */
+    abstract protected function requestWithMissingPendingCredential(): ?Request;
 }

@@ -125,6 +125,31 @@ final class PendingSessionResolverContractTest extends TestCase
      *
      * @throws \Illuminate\Auth\AuthenticationException
      */
+    public function testAcceptsAResolverThatRefusesAMissingCredential(): void
+    {
+        PendingSessionResolverContract::assertAMissingCredentialIsRefused(new FixedPendingSessionResolver(invalid: true), Request::create('/'), 'web');
+    }
+
+    /**
+     * Rather than falling back to the guard's user.
+     *
+     * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
+     */
+    public function testRejectsAResolverThatAnswersNoneForAMissingCredential(): void
+    {
+        $this->expectException(AssertionFailedError::class);
+        $this->expectExceptionMessage('A missing pending credential must be refused with an AuthenticationException, not answered.');
+
+        PendingSessionResolverContract::assertAMissingCredentialIsRefused(new FixedPendingSessionResolver, Request::create('/'), 'web');
+    }
+
+    /**
+     * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
+     */
     public function testRejectsAResolverThatAnswersAnInvalidCredential(): void
     {
         $this->expectException(AssertionFailedError::class);
@@ -314,6 +339,17 @@ final class PendingSessionResolverContractTest extends TestCase
      */
     #[\Override]
     protected function requestWithInvalidPendingCredential(): null
+    {
+        return null;
+    }
+
+    /**
+     * The default knows no pending credentials.
+     *
+     * @return null
+     */
+    #[\Override]
+    protected function requestWithMissingPendingCredential(): null
     {
         return null;
     }

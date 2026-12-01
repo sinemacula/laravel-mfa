@@ -236,8 +236,8 @@ exception that rolls the caller's change back with it.
 - Resolving `ApplicationResolver` with nothing bound fails with Laravel's binding error; no shipped flow does so.
   `SelfServiceRecovery` resolves to `Lifecycle\NoSelfServiceRecovery` unless the application binds its own: it offers
   nothing, and `start()` refuses with `self_service_recovery_unavailable`.
-- A pending credential that is missing or does not validate makes the resolver throw an `AuthenticationException`, and
-  every helper with it: it is never served as the guard's user.
+- A request that authenticates with a pending credential that is missing or does not validate makes the resolver throw
+  an `AuthenticationException`, and every helper with it: it is never served as the guard's user.
 - Two factor removals in one change leave the current session to verify again: the second finds nothing counting to
   keep. A failure between the commit and the restamp does the same, and so does a removal named as made from a sign-in
   that is not the current one. All of them fail closed.
