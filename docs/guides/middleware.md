@@ -215,8 +215,8 @@ information comes through the pending flow.
 ## Guards and tenants
 
 The package places `mfa` straight after authentication in the middleware priority, so `['mfa', 'auth:api']`
-authenticates first and judges the identity `auth:api` selects. Authentication is any middleware implementing Laravel's
-`AuthenticatesRequests`, so a middleware that establishes a pending credential runs before `mfa` when it implements it.
+authenticates first and judges the identity `auth:api` selects. A middleware that establishes a pending credential must
+also run before `mfa`: place it ahead of Laravel's `AuthenticatesRequests` in the priority list.
 
 Whatever `ActiveTenantResolver` or the application selection reads must be set before `mfa` runs, whether or not you
 replace the priority list. A tenant of `null` adds no tenant part, so with a tenant not yet selected at the gate that
