@@ -267,14 +267,14 @@ no helper or seam is handed a request: `CallerContext::fromRequest()` asks the b
 lock, with the pending session the caller was served. A resolver that must read the credential again keeps it on the
 `PendingContext` it returns, as `credential()`, which no dump or log of the context shows. On a pending session a helper
 serves only the action it needs (`mfa.list_factors` for `factors()`, `factor()`, `offeredFactors()` and
-`recoveryCodeStatus()`, `mfa.send_code` for `sendCode()`, `mfa.verify` for `verify()` and `requestAssertion()`), as the
-pending session's own identity; anything else gets nothing, never the guard's user in its place. Starting, resending and
-cancelling an enrolment need `mfa.start_bootstrap_enrollment`, and confirming one `mfa.confirm_bootstrap_enrollment`.
-Generating recovery codes, renaming, preferring or removing a factor and `proofs()` serve active sessions only. A code
-is sent or checked only for a binding that is exactly the caller's own, on its application and its session. A resolver
-answers `null` from `fromRequest()` for a request that does not authenticate with a pending credential, reports one that
-is missing or does not validate by throwing an `AuthenticationException`, and reports a session that no longer stands by
-answering `null` from `revalidate()`.
+`recoveryCodeStatus()`, `mfa.send_code` for `sendCode()`, `mfa.verify` for `verify()`, `requestAssertion()` and
+`requestPasskeyAssertion()`), as the pending session's own identity; anything else gets nothing, never the guard's user
+in its place. Starting, resending and cancelling an enrolment need `mfa.start_bootstrap_enrollment`, and confirming one
+`mfa.confirm_bootstrap_enrollment`. Generating recovery codes, renaming, preferring or removing a factor and `proofs()`
+serve active sessions only. A code is sent or checked only for a binding that is exactly the caller's own, on its
+application and its session. A resolver answers `null` from `fromRequest()` for a request that does not authenticate
+with a pending credential, reports one that is missing or does not validate by throwing an `AuthenticationException`,
+and reports a session that no longer stands by answering `null` from `revalidate()`.
 
 ## Seams with an authentication layer
 
@@ -492,7 +492,11 @@ it). Override `secondChallengeCaller()` to return the same identity on another s
 it holds there, and the kit also checks that the code sent can neither pass for that caller nor be used up by it, so a
 gateway that looks a code up without the part that caller differs in is caught; a caller that differs in both catches
 only a lookup that leaves out both. That caller's attempt may be counted, so leave the factor room for one more failure.
-By default it returns `null` and the check holds trivially.
+By default it returns `null` and the check holds trivially. The passkey gateway's kit checks that an assertion from a
+credential the request did not allow never verifies, even when that credential is allowed at verification: it asks
+`passkeyCredentialsToAssert()` for a credential of the identity to request, another of its own, and a closure answering
+the options a request issued as either, or `null` for a gateway that lists no passkeys, which the kit then checks. An
+assertion from the requested credential must verify first, so a gateway that verifies nothing does not pass.
 The pending session resolver's kit asks for `requestWithPendingCredential()`, a request carrying a valid pending
 credential, and `endPendingSession()`, which ends that session as the authentication layer does when it is satisfied,
 expires or is revoked; the session must revalidate as itself until then and not after. By default the resolver has no

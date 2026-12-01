@@ -30,11 +30,12 @@ the provider or another capability.
   Laravel's `Manager::__call` would forward it to the default driver, reaching a raw check outside attempts, proofs and
   events.
 - A helper a person can be refused by answers with a value holding the reason, never a plain exception
-  (`RecoveryCodes\RecoveryCodeGeneration`, `Passkeys\AssertionRequest`, as `Factors\FactorChange` does). On
-  `generateRecoveryCodes()` and `requestAssertion()`, a refusal becomes a value only when marked as the package's own
-  (`OperationRefusedException::byPackage()`): a seam's stays an exception, except the bound `FactorChangeGate`'s own
-  refusal, which the package marks as its own. The mark says who refused, not when, so nothing that runs after a commit
-  is converted. The other helpers do not read it: a seam's refusal inside what they guard is their reason.
+(`RecoveryCodes\RecoveryCodeGeneration`, `Passkeys\AssertionRequest`, as `Factors\FactorChange` does). On
+`generateRecoveryCodes()`, `requestAssertion()` and `requestPasskeyAssertion()`, a refusal becomes a value only when
+marked as the package's own (`OperationRefusedException::byPackage()`): a seam's stays an exception, except the bound
+`FactorChangeGate`'s own refusal, which the package marks as its own. The mark says who refused, not when, so nothing
+that runs after a commit is converted. The other helpers do not read it: a seam's refusal inside what they guard is
+their reason.
 - Services resolve the seams a consumer rebinds (`FreshnessGate`, `ProofStore` and the event dispatcher) from the
   container when they need them, never at construction, so a rebinding (`Event::fake()`, a store bound mid-test, a
   policy bound by a sibling package) reaches a service that is already resolved. Several services take the

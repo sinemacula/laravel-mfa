@@ -21,6 +21,7 @@ use SineMacula\Laravel\Mfa\Testing\Seams\Concerns\PasskeyGatewayTests;
 use SineMacula\Laravel\Mfa\Testing\Seams\PasskeyGatewayContract;
 use Tests\Fixtures\Identities\NonEloquentIdentity;
 use Tests\Fixtures\Passkeys\FakePasskeyGateway;
+use Tests\Fixtures\Seams\AllowlistPasskeyGatewayKit;
 use Tests\TestCase;
 
 /**
@@ -145,6 +146,77 @@ final class PasskeyGatewayContractTest extends TestCase
         $this->expectException(AssertionFailedError::class);
 
         PasskeyGatewayContract::assertAnEmptyResponseNeverVerifies($gateway, $this->passkeyIdentity(), $this->passkeyBinding(), ClientContext::unknown());
+    }
+
+    /**
+     * Whatever list verification is given.
+     *
+     * @return void
+     */
+    public function testAcceptsAGatewayThatKeepsTheAllowlistItIssued(): void
+    {
+        (new AllowlistPasskeyGatewayKit('kit'))->testPasskeyGatewayNeverVerifiesACredentialTheRequestDidNotAllow();
+    }
+
+    /**
+     * @return void
+     */
+    public function testRejectsAGatewayThatVerifiesACredentialTheRequestDidNotAllow(): void
+    {
+        $kit = new AllowlistPasskeyGatewayKit('kit');
+
+        $kit->keepsAllowlist = false;
+
+        $this->expectException(AssertionFailedError::class);
+        $this->expectExceptionMessage('An assertion from a credential the request did not allow must never verify.');
+
+        $kit->testPasskeyGatewayNeverVerifiesACredentialTheRequestDidNotAllow();
+    }
+
+    /**
+     * So a gateway refusing everything cannot pass for one that keeps the
+     * allowlist.
+     *
+     * @return void
+     */
+    public function testRejectsAGatewayThatVerifiesNothingTheRequestAllowed(): void
+    {
+        $kit = new AllowlistPasskeyGatewayKit('kit');
+
+        $kit->verifies = false;
+
+        $this->expectException(AssertionFailedError::class);
+        $this->expectExceptionMessage('An assertion from the credential the request allowed must verify, or the check below proves nothing.');
+
+        $kit->testPasskeyGatewayNeverVerifiesACredentialTheRequestDidNotAllow();
+    }
+
+    /**
+     * Only a gateway listing no passkeys may give none.
+     *
+     * @return void
+     */
+    public function testRejectsAGatewayThatListsPasskeysWithoutAResponseToCheck(): void
+    {
+        $gateway = new FakePasskeyGateway(['Y3JlZGVudGlhbC1vbmU']);
+
+        PasskeyGatewayContract::assertListsNoPasskeys(new FakePasskeyGateway, $this->passkeyIdentity(), 'web');
+
+        $this->expectException(AssertionFailedError::class);
+        $this->expectExceptionMessage('A gateway that lists passkeys must give a response outside the allowlist to check.');
+
+        PasskeyGatewayContract::assertListsNoPasskeys($gateway, $this->passkeyIdentity(), 'web');
+    }
+
+    /**
+     * The default lists none.
+     *
+     * @return null
+     */
+    #[\Override]
+    protected function passkeyCredentialsToAssert(): null
+    {
+        return null;
     }
 
     /**

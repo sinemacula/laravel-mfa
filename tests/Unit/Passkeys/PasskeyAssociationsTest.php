@@ -205,6 +205,38 @@ final class PasskeyAssociationsTest extends TestCase
     }
 
     /**
+     * Locked under the owner's lock, and plain for a lookup made before it.
+     *
+     * @return void
+     */
+    public function testAnOwnedCredentialIsLockedUnlessAskedUnlocked(): void
+    {
+        $this->association('factor-1')->save();
+
+        $connection = DB::connection();
+
+        self::assertInstanceOf(Connection::class, $connection);
+
+        if ($connection->getDriverName() === 'sqlite') {
+            $connection->setQueryGrammar(new LockMarkingSqliteGrammar($connection));
+        }
+
+        $statements = [];
+
+        $connection->beforeExecuting(static function (string $query) use (&$statements): void {
+            $statements[] = $query;
+        });
+
+        $associations = new PasskeyAssociations;
+
+        self::assertSame('factor-1', $associations->ownedCredential(self::CREDENTIAL, $this->owner())?->factor_id);
+        self::assertStringContainsStringIgnoringCase('for update', (string) end($statements));
+
+        self::assertSame('factor-1', $associations->ownedCredential(self::CREDENTIAL, $this->owner(), false)?->factor_id);
+        self::assertStringNotContainsStringIgnoringCase('for update', (string) end($statements));
+    }
+
+    /**
      * The factor already holds another credential, so the credential itself is
      * found nowhere.
      *

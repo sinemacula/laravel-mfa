@@ -113,8 +113,10 @@ package's side of them in its [Further factors][auth-further-factors] guide.
   `Codes\SendResult`, and `verify()` an `Attempts\ChallengeOutcome`: passed, failed and counted, or refused and counted
   nowhere. `CodeSent` and the verification events are dispatched by the verification flow, whichever gateway is bound.
 - `PasskeyGateway` is bound to `Passkeys\UnavailablePasskeyGateway`: no passkey is registered, verifying is refused with
-  an `OperationRefusedException` that counts nothing, and starting a ceremony is a `LogicException`. The configuration
-  check refuses an application that enables `passkey` while it is bound (see [Passkeys](passkeys.md)).
+an `OperationRefusedException` that counts nothing, and starting a ceremony is a `LogicException`. A gateway keeps the
+allowlist it issued with the challenge, and an assertion from a credential outside it never verifies, whatever list
+verification is given. The configuration check refuses an application that enables `passkey` while it is bound (see
+[Passkeys](passkeys.md)).
 - `LastFactorPolicy` is bound to `Lifecycle\RequiredFactorPolicy`: while the bound `IdentityRequirement`, the active
   tenant's `TenantRequirement`, or any configured application set to `always`, requires a factor, the last factor some
   configured application accepts (confirmed, not disabled at the ceiling, of a type an application enables) may not be
@@ -215,9 +217,9 @@ exception that rolls the caller's change back with it.
   bound factor route parameter serves a pending session allowing any action that names an existing factor (see [Factor
   Route Binding](factor-route-binding.md)).
 - A seam may throw an `OperationRefusedException`. It stays an exception on the two helpers that answer refusals as
-  values, `generateRecoveryCodes()` and `requestAssertion()`: only a refusal the package marks becomes the reason, so a
-  seam's is never read as the package deciding. The exception is the bound `FactorChangeGate`'s own refusal, which the
-  package marks as its own.
+values, `generateRecoveryCodes()`, `requestAssertion()` and `requestPasskeyAssertion()`: only a refusal the package
+marks becomes the reason, so a seam's is never read as the package deciding. The exception is the bound
+`FactorChangeGate`'s own refusal, which the package marks as its own.
 - `FreshnessGate::requirement()` answers what the gate holds a session to, so a removal can judge it on the proofs made
   without the factor; `null` refuses that removal while another factor remains. `FreshnessGate::freshUntil()` answers
   how long `isFresh()`'s answer lasts, or `null`, which refuses what depends on it. `PendingContext::$expiresAt` is the

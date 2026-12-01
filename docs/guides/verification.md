@@ -21,6 +21,8 @@ $result    = Mfa::verify($caller, Submission::factor($factorId, $code));        
 $result    = Mfa::verify($caller, Submission::recoveryCode($code));             // a recovery code
 $assertion = Mfa::requestAssertion($caller, $factorId);                         // the options, or the reason
 $result    = Mfa::verify($caller, Submission::assertion($factorId, $response)); // a passkey's response to them
+$assertion = Mfa::requestPasskeyAssertion($caller);                             // any passkey that can take part
+$result    = Mfa::verify($caller, Submission::passkeyAssertion($response));     // as the passkey that answered
 
 if ($result->isFailed()) {
     return response()->json(['reason' => $result->reason->value], 422);
@@ -30,6 +32,15 @@ if ($result->isFailed()) {
 Only stored factors verify, named by their id, looked up within the caller's identity: a factor that does not exist and
 one that belongs to someone else get the same answer and the same report. The driver is the one registered for the
 factor's type.
+
+`Mfa::requestPasskeyAssertion()` starts one ceremony allowing every passkey of the caller's that can take part, so the
+person need not choose one first. A passkey is left out when it could not be asked for alone: not confirmed, disabled or
+locked, not listed by the gateway, or not accepted after the session's first factor, as the passkey the sign-in started
+with is not. With none left the request is refused with the reason they all share, or `not_found`, and no ceremony
+starts. `Submission::passkeyAssertion($response)` verifies the response as the passkey whose credential answered, which
+the result's proof names as its `reference` and the events as their factor; a passkey no longer usable is refused as it
+would be named alone. A response naming no passkey of the caller's fails as `invalid_code`, counted against the identity
+alone, as a wrong recovery code is.
 
 ## Who is served
 

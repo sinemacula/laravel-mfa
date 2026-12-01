@@ -54,6 +54,30 @@ trait PasskeyGatewayTests
     }
 
     /**
+     * @return void
+     */
+    public function testPasskeyGatewayNeverVerifiesACredentialTheRequestDidNotAllow(): void
+    {
+        $credentials = $this->passkeyCredentialsToAssert();
+
+        if ($credentials === null) {
+            PasskeyGatewayContract::assertListsNoPasskeys($this->passkeyGateway(), $this->passkeyIdentity(), $this->passkeyBinding()->application);
+
+            return;
+        }
+
+        PasskeyGatewayContract::assertACredentialTheRequestDidNotAllowNeverVerifies(
+            $this->passkeyGateway(),
+            $this->passkeyIdentity(),
+            $this->passkeyBinding(),
+            $credentials['requested'],
+            $credentials['other'],
+            $credentials['respond'],
+            $this->passkeyClient(),
+        );
+    }
+
+    /**
      * The client the ceremonies are for; by default an unknown one.
      *
      * @return \SineMacula\Laravel\Mfa\Context\ClientContext
@@ -79,4 +103,12 @@ trait PasskeyGatewayTests
      * @return \SineMacula\Laravel\Mfa\Proofs\ProofBinding
      */
     abstract protected function passkeyBinding(): ProofBinding;
+
+    /**
+     * Two credentials of the identity and a closure answering the options a
+     * request issued as either, or `null` for a gateway that lists no passkeys.
+     *
+     * @return ?array{requested: string, other: string, respond: \Closure(string, array<string, mixed>): array<string, mixed>}
+     */
+    abstract protected function passkeyCredentialsToAssert(): ?array;
 }

@@ -71,7 +71,7 @@ authenticated by a cookie (the session guard, or Sanctum's stateful requests):
 | `renameFactor()`, `setPreferredFactor()`, `removeFactor()`                                                              | It could change or take away a person's factors                 |
 | `generateRecoveryCodes()`                                                                                               | It could replace a person's recovery codes                      |
 | `resetIdentity()`, `unlockFactor()`, `enableFactor()`, `unlockIdentity()`, `forgetIdentity()`, where a route calls them | It could act with an administrator's cookies                    |
-| `verify()`, `sendCode()`, `requestAssertion()`                                                                          | It could spend attempts, redeem a code or send a person codes   |
+| `verify()`, `sendCode()`, `requestAssertion()`, `requestPasskeyAssertion()`                                             | It could spend attempts, redeem a code or send a person codes   |
 
 `mfa.exempt` exempts a route from the gate and from nothing else: never add these routes to the CSRF exceptions because
 they are exempt. A step-up does not stand in for the check either, as a forged request made within a fresh session

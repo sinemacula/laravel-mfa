@@ -27,20 +27,21 @@ use SineMacula\Laravel\Mfa\Proofs\ProofOwner;
 final readonly class PasskeyAssociations
 {
     /**
-     * Locked under the owner's lock. Matched again here, as a column's
-     * collation may ignore case.
+     * Locked under the owner's lock, or unlocked for a lookup made before it.
+     * Matched again here, as a column's collation may ignore case.
      *
      * @param  string  $credentialId
      * @param  \SineMacula\Laravel\Mfa\Proofs\ProofOwner  $owner
+     * @param  bool  $lock
      * @return ?\SineMacula\Laravel\Mfa\Models\PasskeyAssociation
      */
-    public function ownedCredential(#[\SensitiveParameter] string $credentialId, ProofOwner $owner): ?PasskeyAssociation
+    public function ownedCredential(#[\SensitiveParameter] string $credentialId, ProofOwner $owner, bool $lock = true): ?PasskeyAssociation
     {
-        $association = WriteConnection::query(PasskeyAssociation::query())
+        $query = WriteConnection::query(PasskeyAssociation::query())
             ->where('credential_id_hash', CredentialId::hash($credentialId))
-            ->where('owner_hash', $owner->hash())
-            ->lockForUpdate()
-            ->first();
+            ->where('owner_hash', $owner->hash());
+
+        $association = ($lock ? $query->lockForUpdate() : $query)->first();
 
         return $association instanceof PasskeyAssociation
             && $association->credential_id        === $credentialId
