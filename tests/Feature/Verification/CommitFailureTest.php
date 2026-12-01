@@ -131,6 +131,8 @@ final class CommitFailureTest extends TestCase
      * left.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPendingVerificationNeverAnswers(): void
     {
@@ -158,6 +160,8 @@ final class CommitFailureTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAStepUpNeverAnswers(): void
     {
@@ -186,6 +190,8 @@ final class CommitFailureTest extends TestCase
      * and code still work.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPendingEnrollmentConfirmationNeverAnswers(): void
     {
@@ -274,6 +280,8 @@ final class CommitFailureTest extends TestCase
      * forgotten, so the person verifies again.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAFailedCommitOnARemovalIsAServerError(): void
     {
@@ -335,6 +343,8 @@ final class CommitFailureTest extends TestCase
      * The seam refuses after it began handing over.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testARefusalAtTheHandOverAnswersWithNoCompletion(): void
     {

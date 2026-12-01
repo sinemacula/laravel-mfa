@@ -95,6 +95,8 @@ final class WriteConnectionReadTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAFactorNotYetOnTheReaderIsStillRead(): void
     {
@@ -137,6 +139,8 @@ final class WriteConnectionReadTest extends TestCase
      * Through the shipped `HasFactors` trait.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAConfirmedFactorNotYetOnTheReaderEnablesMfa(): void
     {
@@ -157,6 +161,8 @@ final class WriteConnectionReadTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAFactorRemovedButStillOnTheReaderNoLongerEnablesMfa(): void
     {
@@ -183,6 +189,8 @@ final class WriteConnectionReadTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnObligationNotYetOnTheReaderStillObliges(): void
     {
@@ -208,6 +216,8 @@ final class WriteConnectionReadTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnAcceptedStepNotYetOnTheReaderStillRefusesTheReplay(): void
     {
@@ -226,6 +236,8 @@ final class WriteConnectionReadTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAFactorLockoutNotYetOnTheReaderStillHolds(): void
     {
@@ -244,6 +256,8 @@ final class WriteConnectionReadTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnIdentityLockoutNotYetOnTheReaderStillHolds(): void
     {
@@ -270,6 +284,8 @@ final class WriteConnectionReadTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnAttemptCountNotYetOnTheReaderStillAddsUp(): void
     {
@@ -290,6 +306,8 @@ final class WriteConnectionReadTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testACodeConsumedOnTheWriterCannotBeSpentAgain(): void
     {
@@ -312,6 +330,8 @@ final class WriteConnectionReadTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testARecoveryCodeUsedOnTheWriterCannotBeUsedAgain(): void
     {
@@ -332,6 +352,8 @@ final class WriteConnectionReadTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAFactorRemovedOnTheWriterVerifiesNothing(): void
     {

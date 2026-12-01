@@ -119,6 +119,8 @@ final class ResendAndCancelEnrollmentServiceTest extends TestCase
      * It reports it and records its challenge.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAResendSendsAnotherCode(): void
     {
@@ -147,6 +149,8 @@ final class ResendAndCancelEnrollmentServiceTest extends TestCase
      * That is the one the code answers.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAResendRecordsANewChallenge(): void
     {
@@ -172,6 +176,8 @@ final class ResendAndCancelEnrollmentServiceTest extends TestCase
      * It keeps the challenge and reports nothing.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAResendInTheCooldownIsCapped(): void
     {
@@ -194,6 +200,8 @@ final class ResendAndCancelEnrollmentServiceTest extends TestCase
      * Each with what it said, leaving the enrolment.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAResendIsRefusedWhatItMayNotDo(): void
     {
@@ -230,6 +238,8 @@ final class ResendAndCancelEnrollmentServiceTest extends TestCase
      * The admission is the package's own, whichever gateway is bound.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testABoundGatewayIsNotAskedWhatTheAdmissionRefuses(): void
     {
@@ -246,6 +256,8 @@ final class ResendAndCancelEnrollmentServiceTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testATotpEnrollmentHasNoCodeToSend(): void
     {
@@ -260,6 +272,8 @@ final class ResendAndCancelEnrollmentServiceTest extends TestCase
      * the sign-in changed.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAResendNeedsItsCaller(): void
     {
@@ -294,6 +308,8 @@ final class ResendAndCancelEnrollmentServiceTest extends TestCase
      * Between capture and lock.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testASignInChangedBeforeTheLockSendsNothing(): void
     {
@@ -315,6 +331,8 @@ final class ResendAndCancelEnrollmentServiceTest extends TestCase
      * With how long to wait.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testTheAddressThrottleRefusesAResend(): void
     {
@@ -336,6 +354,8 @@ final class ResendAndCancelEnrollmentServiceTest extends TestCase
      * The factor and the row go, and it is reported.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testCancelingDeletesTheEnrollment(): void
     {
@@ -361,6 +381,8 @@ final class ResendAndCancelEnrollmentServiceTest extends TestCase
      * It answers `false` for anything that does not match or nobody served.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testCancelingWorksDuringALockoutAndOnlyWithItsGrant(): void
     {
@@ -383,6 +405,8 @@ final class ResendAndCancelEnrollmentServiceTest extends TestCase
      * On a pending session.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testCancelingNeedsTheStartAction(): void
     {
@@ -402,6 +426,8 @@ final class ResendAndCancelEnrollmentServiceTest extends TestCase
      * The credential is read again under the identity's lock.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testACallerRevokedOnceReadCancelsNothing(): void
     {
@@ -423,6 +449,8 @@ final class ResendAndCancelEnrollmentServiceTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPersonWithNoSignInCancelsNothing(): void
     {

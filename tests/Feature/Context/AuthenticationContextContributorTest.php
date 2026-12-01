@@ -89,6 +89,8 @@ final class AuthenticationContextContributorTest extends TestCase
      * A password and a TOTP code are multifactor at AAL2.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPasswordAndTotp(): void
     {
@@ -149,6 +151,8 @@ final class AuthenticationContextContributorTest extends TestCase
      * A password and an email code are accepted without being multifactor.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPasswordAndEmail(): void
     {
@@ -172,6 +176,8 @@ final class AuthenticationContextContributorTest extends TestCase
      * A recovery code counts as evidence: its type is named and its age read.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testARecoveryCodeAlone(): void
     {
@@ -196,6 +202,8 @@ final class AuthenticationContextContributorTest extends TestCase
      * its own, with no evidence to give an age.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPasskeyFirstFactorAlone(): void
     {
@@ -220,6 +228,8 @@ final class AuthenticationContextContributorTest extends TestCase
      * proof after it is no evidence.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAFirstFactorOnAnUnknownChannel(): void
     {
@@ -239,6 +249,8 @@ final class AuthenticationContextContributorTest extends TestCase
      * supports a level.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnUnclassifiedFirstFactorDoesNotCountForUserVerification(): void
     {
@@ -257,6 +269,8 @@ final class AuthenticationContextContributorTest extends TestCase
      * though it supports a level.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAFirstFactorThatDidNotVerifyTheUserDoesNotCount(): void
     {
@@ -273,6 +287,8 @@ final class AuthenticationContextContributorTest extends TestCase
      * factor that did not.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testEvidenceThatVerifiedTheUserCounts(): void
     {
@@ -292,6 +308,8 @@ final class AuthenticationContextContributorTest extends TestCase
      * evidence's.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testTypesAreUniqueOldestFirstAndTheAgeIsTheNewests(): void
     {
@@ -310,6 +328,8 @@ final class AuthenticationContextContributorTest extends TestCase
      * such as behind an older proof that does not count.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testTheFirstFactorIsFoundBehindAnOlderProof(): void
     {
@@ -327,6 +347,8 @@ final class AuthenticationContextContributorTest extends TestCase
      * A proof on the first factor's own channel is no evidence.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAProofOnASharedChannelIsNotEvidence(): void
     {
@@ -347,6 +369,8 @@ final class AuthenticationContextContributorTest extends TestCase
      * A reauthentication with the first factor is no evidence either.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAReauthenticationIsNotEvidence(): void
     {
@@ -365,6 +389,8 @@ final class AuthenticationContextContributorTest extends TestCase
      * evidence.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testNotExactlyOneFirstFactorHasNoEvidence(): void
     {
@@ -385,6 +411,8 @@ final class AuthenticationContextContributorTest extends TestCase
      * The age is read against the clock.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testTheAgeFollowsTheClock(): void
     {
@@ -401,6 +429,8 @@ final class AuthenticationContextContributorTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAGuestIsNeutral(): void
     {
@@ -411,6 +441,8 @@ final class AuthenticationContextContributorTest extends TestCase
      * A machine has the neutral context, whatever it reports.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAMachineIsNeutral(): void
     {
@@ -421,6 +453,8 @@ final class AuthenticationContextContributorTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnIdentityThatIsNotMfaCapableIsNeutral(): void
     {
@@ -433,6 +467,8 @@ final class AuthenticationContextContributorTest extends TestCase
      * An inactive identity has the neutral context, whatever it reports.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnInactiveIdentityIsNeutral(): void
     {
@@ -446,6 +482,8 @@ final class AuthenticationContextContributorTest extends TestCase
      * identity.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnIdentityTheBoundResolverFindsInactiveIsNeutral(): void
     {
@@ -472,6 +510,8 @@ final class AuthenticationContextContributorTest extends TestCase
      * come through the pending flow.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPendingSessionIsNeutral(): void
     {
@@ -490,6 +530,8 @@ final class AuthenticationContextContributorTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testConsecutiveRequestsThroughOneInstanceShareNothing(): void
     {
@@ -515,6 +557,8 @@ final class AuthenticationContextContributorTest extends TestCase
      * The facade reads the same keys.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testTheFacadeReadsTheContext(): void
     {
@@ -525,6 +569,8 @@ final class AuthenticationContextContributorTest extends TestCase
      * Neither the replaced sign-in's proofs nor its successor's count.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testASignInReplacedBetweenTheReadsLendsNothing(): void
     {
@@ -678,6 +724,8 @@ final class AuthenticationContextContributorTest extends TestCase
 
     /**
      * @return array<string, mixed>
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     private function context(): array
     {

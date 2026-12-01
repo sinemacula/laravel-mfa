@@ -102,6 +102,7 @@ final class RequirementCheckBench
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \LogicException
      */
     public function arrangeGate(): void
@@ -146,6 +147,8 @@ final class RequirementCheckBench
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     #[AfterMethods('releaseClock')]
     #[BeforeMethods('arrangeGate')]
@@ -159,6 +162,7 @@ final class RequirementCheckBench
     /**
      * @return \Symfony\Component\HttpFoundation\Response
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \LogicException
      */
     private function pass(): Response

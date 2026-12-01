@@ -94,6 +94,8 @@ final class ProofStoreCompletionTest extends TestCase
      * session; none returns anything.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAStepUpIsRecorded(): void
     {
@@ -133,6 +135,8 @@ final class ProofStoreCompletionTest extends TestCase
      * Never when the transaction rolls back.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testTheStoreIsWrittenAfterTheCommit(): void
     {
@@ -290,6 +294,7 @@ final class ProofStoreCompletionTest extends TestCase
     /**
      * @return \SineMacula\Laravel\Mfa\Context\CallerContext
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     #[\Override]

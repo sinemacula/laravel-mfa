@@ -235,6 +235,7 @@ final class MfaManagerTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testOptionalArgumentsDefaultToNoPurpose(): void
@@ -268,6 +269,7 @@ final class MfaManagerTest extends TestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testRecoveryCodeStatusIsTheCallers(): void
@@ -286,6 +288,7 @@ final class MfaManagerTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testRecoveryCodeMethodsServeNobodyWithoutAnIdentity(): void
@@ -301,6 +304,7 @@ final class MfaManagerTest extends TestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testTheAuthenticationContextOfNobodyIsNeutral(): void

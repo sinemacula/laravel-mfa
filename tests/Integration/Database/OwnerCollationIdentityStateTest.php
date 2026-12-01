@@ -125,6 +125,8 @@ final class OwnerCollationIdentityStateTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testEachOwnerReadsOnlyItsOwnFactors(): void
     {

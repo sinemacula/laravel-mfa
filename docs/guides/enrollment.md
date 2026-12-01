@@ -82,7 +82,7 @@ none and one over 255 characters refused, so validate what a person types first.
 
 A grant is taken as a `RevealedSecret` or as the string revealed from it. A refusal is a result carrying a reason a
 caller may be told, since `not_fresh` is an ordinary path; only misuse, a storage failure or a delivery failure throws,
-and a pending credential that does not validate still throws through your resolver.
+and a pending credential that does not validate still throws your resolver's `AuthenticationException`.
 
 ## What authorises a start
 

@@ -75,6 +75,7 @@ final class VerificationBenchHarness
      * @param  string  $branch
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \LogicException
      */
     public function __construct(
@@ -152,6 +153,8 @@ final class VerificationBenchHarness
      * @param  string  $ip
      * @param  string  $session
      * @return \SineMacula\Laravel\Mfa\Verification\Submission
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     private function arrange(string $email, string $ip, string $session): Submission
     {
@@ -185,6 +188,7 @@ final class VerificationBenchHarness
      * @param  bool  $right
      * @return \SineMacula\Laravel\Mfa\Verification\Submission
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \LogicException
      */
     private function codeSubmission(TestUser $user, string $email, bool $right): Submission
@@ -238,6 +242,8 @@ final class VerificationBenchHarness
      * As an application's controller builds it.
      *
      * @return \SineMacula\Laravel\Mfa\Context\CallerContext
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     private function currentCaller(): CallerContext
     {

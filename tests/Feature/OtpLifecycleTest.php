@@ -73,6 +73,8 @@ final class OtpLifecycleTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnEmailCodeIsDeliveredAndVerifiedOnce(): void
     {
@@ -94,6 +96,8 @@ final class OtpLifecycleTest extends TestCase
      * The proof's email channel is named by the factor's destination.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAVerifiedEmailCodeRecordsAProof(): void
     {
@@ -115,6 +119,8 @@ final class OtpLifecycleTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnSmsCodeIsDeliveredAndVerified(): void
     {
@@ -151,6 +157,8 @@ final class OtpLifecycleTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testACodeMatchesOnlyItsOwnSignIn(): void
     {
@@ -172,6 +180,8 @@ final class OtpLifecycleTest extends TestCase
      * Even another of the identity's factors with the same address is refused.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testACodeMatchesOnlyItsOwnFactor(): void
     {
@@ -187,6 +197,8 @@ final class OtpLifecycleTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAResendReplacesTheCodeAfterTheCooldown(): void
     {
@@ -251,6 +263,8 @@ final class OtpLifecycleTest extends TestCase
      * Failures and lockout survive a send, so a resend is never a free unlock.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAskingForACodeResetsNothing(): void
     {
@@ -281,6 +295,8 @@ final class OtpLifecycleTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testSendsAreCappedAcrossSignIns(): void
     {
@@ -305,6 +321,8 @@ final class OtpLifecycleTest extends TestCase
      * A code is never dropped silently; the send throws and no code is kept.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testNothingIsSentWithoutASender(): void
     {

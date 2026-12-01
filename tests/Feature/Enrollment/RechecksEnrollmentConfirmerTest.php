@@ -114,6 +114,8 @@ final class RechecksEnrollmentConfirmerTest extends TestCase
      * Reported against the factor.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnIdentityGoneInactiveIsRefused(): void
     {
@@ -160,6 +162,8 @@ final class RechecksEnrollmentConfirmerTest extends TestCase
      * With when it lifts, spending nothing.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnIdentityLockedMeanwhileIsRefused(): void
     {
@@ -186,6 +190,8 @@ final class RechecksEnrollmentConfirmerTest extends TestCase
      * With no time, spending and counting nothing.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnIdentityAtTheFailureCeilingIsRefused(): void
     {
@@ -214,6 +220,8 @@ final class RechecksEnrollmentConfirmerTest extends TestCase
      * With no time.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnIdentityAtTheFailureCeilingGetsNoResend(): void
     {
@@ -237,6 +245,8 @@ final class RechecksEnrollmentConfirmerTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testATypeNoLongerEnabledIsRefused(): void
     {
@@ -255,6 +265,8 @@ final class RechecksEnrollmentConfirmerTest extends TestCase
      * Those through another application do not count.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testALimitReachedMeanwhileIsRefused(): void
     {
@@ -277,6 +289,8 @@ final class RechecksEnrollmentConfirmerTest extends TestCase
      * Switched off, or no longer allowing the type.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testBootstrapChangedMeanwhileIsRefused(): void
     {
@@ -300,6 +314,8 @@ final class RechecksEnrollmentConfirmerTest extends TestCase
      * grant is left alone.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAConfirmedFactorAppearingRefusesWhatHavingNoneAuthorized(): void
     {
@@ -332,6 +348,8 @@ final class RechecksEnrollmentConfirmerTest extends TestCase
      * The grant already ends with the proof that authorised it.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testFreshnessIsNotJudgedAgain(): void
     {
@@ -349,6 +367,8 @@ final class RechecksEnrollmentConfirmerTest extends TestCase
      * The code's step rolls back with everything else.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnActiveFirstFactorThePolicyRejectsRollsBack(): void
     {
@@ -382,6 +402,8 @@ final class RechecksEnrollmentConfirmerTest extends TestCase
      * It may serve another sign-in.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testALaterFactorIsNotJudgedAgainstTheFirstFactor(): void
     {

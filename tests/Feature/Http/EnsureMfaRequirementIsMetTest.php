@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Tests\Feature\Http;
 
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
@@ -34,7 +35,6 @@ use SineMacula\Laravel\Mfa\Requirements\RequirementService;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Fixtures\Context\FixedPendingSessionResolver;
 use Tests\Fixtures\Context\InvertedActiveState;
-use Tests\Fixtures\Exceptions\InvalidPendingCredentialException;
 use Tests\Fixtures\Http\ExemptingController;
 use Tests\Fixtures\Http\NeverFreshGate;
 use Tests\Fixtures\Identities\NonEloquentIdentity;
@@ -641,7 +641,7 @@ final class EnsureMfaRequirementIsMetTest extends TestCase
 
         $this->withoutExceptionHandling();
 
-        $this->expectException(InvalidPendingCredentialException::class);
+        $this->expectException(AuthenticationException::class);
 
         $this->get(self::BARE);
     }
@@ -841,6 +841,8 @@ final class EnsureMfaRequirementIsMetTest extends TestCase
      * So the middleware does not belong in the global stack.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testNoMatchedRouteIsNotExempt(): void
     {
@@ -893,6 +895,8 @@ final class EnsureMfaRequirementIsMetTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testOneInstanceSharesNoAnswerBetweenRequests(): void
     {
@@ -1091,6 +1095,7 @@ final class EnsureMfaRequirementIsMetTest extends TestCase
      * @param  ?\SineMacula\Laravel\Mfa\Http\Middleware\EnsureMfaRequirementIsMet  $instance
      * @return \Symfony\Component\HttpFoundation\Response
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \SineMacula\Laravel\Mfa\Exceptions\InsufficientAuthenticationException
      */
     private function handleDirectly(?EnsureMfaRequirementIsMet $instance = null): Response

@@ -33,6 +33,7 @@ final class FactorServiceTest extends TestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testAGuestHasNoFactors(): void
@@ -44,6 +45,7 @@ final class FactorServiceTest extends TestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testEveryFactorIsListedWithItsStatus(): void
@@ -72,6 +74,7 @@ final class FactorServiceTest extends TestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testThePreferredFactorComesFirstThenById(): void
@@ -93,6 +96,7 @@ final class FactorServiceTest extends TestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testOneFactorIsFoundOnlyByItsOwnersExactId(): void
@@ -127,6 +131,7 @@ final class FactorServiceTest extends TestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testReadsTheFactorsOnEveryCall(): void

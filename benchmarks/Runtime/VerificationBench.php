@@ -27,6 +27,8 @@ final class VerificationBench
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function arrangeTotpHit(): void
     {
@@ -35,6 +37,8 @@ final class VerificationBench
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function arrangeTotpMiss(): void
     {
@@ -43,6 +47,8 @@ final class VerificationBench
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function arrangeCodeHit(): void
     {
@@ -51,6 +57,8 @@ final class VerificationBench
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function arrangeCodeMiss(): void
     {
@@ -59,6 +67,8 @@ final class VerificationBench
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function arrangeRecoveryCodeHit(): void
     {
@@ -67,6 +77,8 @@ final class VerificationBench
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function arrangeRecoveryCodeMiss(): void
     {

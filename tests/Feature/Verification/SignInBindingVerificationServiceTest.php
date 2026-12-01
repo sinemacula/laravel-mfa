@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace Tests\Feature\Verification;
 
 use Carbon\Carbon;
+use Illuminate\Auth\AuthenticationException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SineMacula\Laravel\Mfa\Attempts\ChallengeCounters;
@@ -32,7 +33,6 @@ use SineMacula\Laravel\Mfa\Verification\VerificationResult;
 use SineMacula\Laravel\Mfa\Verification\VerificationService;
 use Tests\Fixtures\Context\Callers;
 use Tests\Fixtures\Context\FixedPendingSessionResolver;
-use Tests\Fixtures\Exceptions\InvalidPendingCredentialException;
 use Tests\Fixtures\Seams\InterruptingProofStore;
 use Tests\Fixtures\Verification\Concerns\ArrangesVerification;
 use Tests\TestCase;
@@ -90,6 +90,8 @@ final class SignInBindingVerificationServiceTest extends TestCase
      * On the same Laravel session, B's own code works.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testACodeOfAnEndedSignInIsNotFoundUnderTheNext(): void
     {
@@ -118,6 +120,8 @@ final class SignInBindingVerificationServiceTest extends TestCase
      * spent or reported.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testASignInThatChangesUnderAVerificationSpendsNothing(): void
     {
@@ -140,6 +144,8 @@ final class SignInBindingVerificationServiceTest extends TestCase
      * The store switches sign-in between capture and lock.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testASignInThatChangesUnderASendSendsNothing(): void
     {
@@ -160,6 +166,8 @@ final class SignInBindingVerificationServiceTest extends TestCase
      * A guard that fires no event and calls no hook leaves no sign-in.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAGuardWithNoSignInIsServedNothing(): void
     {
@@ -182,6 +190,8 @@ final class SignInBindingVerificationServiceTest extends TestCase
      * With no sign-in in any other session of the Laravel session.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPendingSessionsCodeAndProofCarryItsPublicId(): void
     {
@@ -203,6 +213,8 @@ final class SignInBindingVerificationServiceTest extends TestCase
      * The pending id survives activation.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPendingCodeAnswersAfterActivationForItsOwnPurpose(): void
     {
@@ -226,6 +238,8 @@ final class SignInBindingVerificationServiceTest extends TestCase
      * A sign-in code never answers a step-up, and the reverse.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testACodesPurposeIsBound(): void
     {
@@ -264,6 +278,8 @@ final class SignInBindingVerificationServiceTest extends TestCase
      *
      * @param  string  $route
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     #[DataProvider('routes')]
     public function testAProofsBindingHasAllFourParts(string $route): void
@@ -283,6 +299,8 @@ final class SignInBindingVerificationServiceTest extends TestCase
      * back.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testTheDefaultCompletionRefusesAnotherSignIn(): void
     {
@@ -303,6 +321,8 @@ final class SignInBindingVerificationServiceTest extends TestCase
      * The guard's user is not served in its place.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPendingSessionWithoutTheActionIsServedNothing(): void
     {
@@ -323,6 +343,8 @@ final class SignInBindingVerificationServiceTest extends TestCase
      * The resolver's exception is not caught, and nothing is counted.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnInvalidPendingCredentialPropagates(): void
     {
@@ -331,7 +353,7 @@ final class SignInBindingVerificationServiceTest extends TestCase
 
         $this->container()->instance(PendingSessionResolver::class, new FixedPendingSessionResolver(invalid: true));
 
-        $this->expectException(InvalidPendingCredentialException::class);
+        $this->expectException(AuthenticationException::class);
 
         $this->mfa()->verify(Callers::current(), Submission::factor($factor->id, '000000'));
     }

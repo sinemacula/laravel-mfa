@@ -100,6 +100,8 @@ final class EventSequenceVerificationServiceTest extends TestCase
      * purpose.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testASignInsEvents(): void
     {
@@ -133,6 +135,8 @@ final class EventSequenceVerificationServiceTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAStepUpsListenerSeesTheProof(): void
     {
@@ -157,6 +161,8 @@ final class EventSequenceVerificationServiceTest extends TestCase
      * The pass, then its use with the count left, then that the set is low.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testARecoveryCodesEventsComeInOrder(): void
     {
@@ -188,6 +194,8 @@ final class EventSequenceVerificationServiceTest extends TestCase
      * A low count of zero never reports it.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testASetAboveItsLowCountIsNotLow(): void
     {
@@ -208,6 +216,8 @@ final class EventSequenceVerificationServiceTest extends TestCase
      * Only the failure is reported.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testNothingIsDispatchedAfterARollback(): void
     {
@@ -231,6 +241,8 @@ final class EventSequenceVerificationServiceTest extends TestCase
      * Every event also implements the catalogue's contract.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAFailureNamesItsChallenge(): void
     {
@@ -331,6 +343,8 @@ final class EventSequenceVerificationServiceTest extends TestCase
      * On the pass and the proof.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPasskeysChallengeIsReported(): void
     {

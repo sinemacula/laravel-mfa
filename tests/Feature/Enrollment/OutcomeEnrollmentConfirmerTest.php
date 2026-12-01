@@ -137,6 +137,8 @@ final class OutcomeEnrollmentConfirmerTest extends TestCase
      * it.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPendingSessionsProofReachesTheCompletion(): void
     {
@@ -176,6 +178,8 @@ final class OutcomeEnrollmentConfirmerTest extends TestCase
      * Not a failure: the proof was accepted.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testARequirementTheNewFactorCannotMeetLeavesItPending(): void
     {
@@ -193,6 +197,8 @@ final class OutcomeEnrollmentConfirmerTest extends TestCase
      * Once it commits, on the pending session the store holds.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testTheDefaultCompletionRecordsTheProof(): void
     {
@@ -212,6 +218,8 @@ final class OutcomeEnrollmentConfirmerTest extends TestCase
      * recovery codes.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testACompletionsRefusalRollsEverythingBack(): void
     {
@@ -273,6 +281,8 @@ final class OutcomeEnrollmentConfirmerTest extends TestCase
      * confirmation too.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testABootstrapProofNotAcceptedIsRefused(): void
     {
@@ -291,6 +301,8 @@ final class OutcomeEnrollmentConfirmerTest extends TestCase
      * session, and its result, not the step-up's, is the completion.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnActiveSessionIsSteppedUpByTheConfirmation(): void
     {
@@ -333,6 +345,8 @@ final class OutcomeEnrollmentConfirmerTest extends TestCase
      * The factor stays pending and no recovery codes are kept.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testATransitionsRefusalRollsTheConfirmationBack(): void
     {
@@ -386,6 +400,8 @@ final class OutcomeEnrollmentConfirmerTest extends TestCase
      * active session short.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAShortfallGoesToTheTransition(): void
     {
@@ -439,6 +455,8 @@ final class OutcomeEnrollmentConfirmerTest extends TestCase
      * Returned once and hidden from every dump; a later factor brings none.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testRecoveryCodesComeWithTheFirstFactorOnly(): void
     {
@@ -471,6 +489,8 @@ final class OutcomeEnrollmentConfirmerTest extends TestCase
      * Not where disabled, nor below the application's issuing level.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testRecoveryCodesRespectTheApplication(): void
     {
@@ -506,6 +526,8 @@ final class OutcomeEnrollmentConfirmerTest extends TestCase
      * The factor is still confirmed.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testNoRecoveryCodesWithoutAKnownFirstFactor(): void
     {
@@ -530,6 +552,8 @@ final class OutcomeEnrollmentConfirmerTest extends TestCase
      * On both kinds of session.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testConfirmingEndsTheObligation(): void
     {

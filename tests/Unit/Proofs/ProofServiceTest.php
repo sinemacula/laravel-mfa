@@ -46,6 +46,7 @@ final class ProofServiceTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testAGuestHasNoProofs(): void
@@ -63,6 +64,7 @@ final class ProofServiceTest extends TestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testReadsTheCallersProofsOnItsApplication(): void
@@ -86,6 +88,7 @@ final class ProofServiceTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testAnIdentityWithNoSignInHasNoProofs(): void
@@ -108,6 +111,7 @@ final class ProofServiceTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      * @throws \SineMacula\Laravel\Mfa\Exceptions\ProofRefusedException
      * @throws \SineMacula\Laravel\Mfa\Exceptions\UnsupportedIdentifierException

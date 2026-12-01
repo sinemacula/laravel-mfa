@@ -46,6 +46,8 @@ final class CustomRecoveryCodeModelTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testTheConfiguredModelHoldsEveryCode(): void
     {

@@ -41,6 +41,7 @@ final class MfaManagerStateTest extends MfaManagerTestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testRequirementIsEmptyWhenNoIdentityResolved(): void
@@ -51,6 +52,7 @@ final class MfaManagerStateTest extends MfaManagerTestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testRequirementIsEmptyWhenIdentityIsNotMfaAuthenticatable(): void
@@ -67,6 +69,7 @@ final class MfaManagerStateTest extends MfaManagerTestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testRequirementAsksForAnAdditionalVerificationTheIdentityRequires(): void
@@ -84,6 +87,7 @@ final class MfaManagerStateTest extends MfaManagerTestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testRequirementAsksForAnAdditionalVerificationTheApplicationRequires(): void
@@ -106,6 +110,7 @@ final class MfaManagerStateTest extends MfaManagerTestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testRequirementIsEmptyWhenNeitherIdentityNorApplicationRequire(): void
@@ -126,6 +131,7 @@ final class MfaManagerStateTest extends MfaManagerTestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testRequirementIsRefusedForNonScalarAuthIdentifier(): void
@@ -147,6 +153,7 @@ final class MfaManagerStateTest extends MfaManagerTestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testListsNothingWhenNoIdentity(): void
@@ -158,6 +165,7 @@ final class MfaManagerStateTest extends MfaManagerTestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testListsNothingWhenIdentityHasNoFactors(): void
@@ -177,6 +185,7 @@ final class MfaManagerStateTest extends MfaManagerTestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testReadsTheFactorsOnEveryCall(): void
@@ -200,6 +209,7 @@ final class MfaManagerStateTest extends MfaManagerTestCase
     /**
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testListsNothingForANonScalarAuthIdentifier(): void

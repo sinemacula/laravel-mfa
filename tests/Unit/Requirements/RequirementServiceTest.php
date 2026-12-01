@@ -266,6 +266,7 @@ final class RequirementServiceTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testTheRequirementIsTheCallers(): void
@@ -289,6 +290,7 @@ final class RequirementServiceTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testAPendingCallersRequirementIsEmpty(): void
@@ -390,6 +392,7 @@ final class RequirementServiceTest extends TestCase
      * @param  ?string  $mode
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     #[DataProvider('modes')]
@@ -421,6 +424,7 @@ final class RequirementServiceTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testAsksTheGateWithThePackagesSetting(): void
@@ -453,6 +457,7 @@ final class RequirementServiceTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testANameThatIsNotAnOperationsIsNeverFresh(): void
@@ -472,6 +477,7 @@ final class RequirementServiceTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testANameThatIsNotAnOperationsHasNoFreshnessRequirement(): void
@@ -490,6 +496,7 @@ final class RequirementServiceTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testAnUnboundedCallerRequirementIsRefused(): void

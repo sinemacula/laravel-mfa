@@ -61,6 +61,8 @@ final class PolymorphicIdentityTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testFactorsAreScopedToTheirOwningIdentityType(): void
     {
@@ -106,6 +108,8 @@ final class PolymorphicIdentityTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testFactorReadsScopeByIdentityClassEvenWhenIdentifiersCollide(): void
     {
@@ -138,6 +142,8 @@ final class PolymorphicIdentityTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testEnforcementWorksAcrossBothIdentityClasses(): void
     {

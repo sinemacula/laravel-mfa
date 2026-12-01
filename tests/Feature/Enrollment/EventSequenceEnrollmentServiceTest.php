@@ -196,6 +196,8 @@ final class EventSequenceEnrollmentServiceTest extends TestCase
      * The cap adds the abandonment.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAWrongCodeReportsAFailure(): void
     {
@@ -225,6 +227,8 @@ final class EventSequenceEnrollmentServiceTest extends TestCase
      * Expired, then the failure.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnExpiredGrantReportsIt(): void
     {
@@ -249,6 +253,8 @@ final class EventSequenceEnrollmentServiceTest extends TestCase
      * The pass, the confirmation and the codes generated.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testASuccessReportsItsSequence(): void
     {
@@ -294,6 +300,8 @@ final class EventSequenceEnrollmentServiceTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testABootstrapSuccessReportsItsOwnEvent(): void
     {
@@ -310,6 +318,8 @@ final class EventSequenceEnrollmentServiceTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testALaterFactorReportsNoCodes(): void
     {

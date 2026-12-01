@@ -76,6 +76,8 @@ final class ChallengeRequestsUnderLockTest extends TestCase
      * The gateway is never asked to send it a code.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testALockedFactorIsSentNothing(): void
     {
@@ -92,6 +94,8 @@ final class ChallengeRequestsUnderLockTest extends TestCase
      * Once for every send, with the gateway's challenge id.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testACodeTheGatewaySendsIsReported(): void
     {
@@ -119,6 +123,8 @@ final class ChallengeRequestsUnderLockTest extends TestCase
      * As a refused send, with no code sent.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAGatewaysRefusalUnderTheLockIsARefusedSend(): void
     {
@@ -145,6 +151,7 @@ final class ChallengeRequestsUnderLockTest extends TestCase
      *
      * @return void
      *
+     * @throws \Illuminate\Auth\AuthenticationException
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
     public function testTheGuardChangingUnderTheLockChangesNoCaller(): void

@@ -19,15 +19,15 @@ use SineMacula\Laravel\Mfa\Context\PendingContext;
 interface PendingSessionResolver
 {
     /**
-     * The pending session the request carries for the guard; `null` only when
-     * it carries no pending credential, and an invalid one throws so the
-     * request is refused.
+     * The pending session the request authenticates with for the guard; `null`
+     * when it does not authenticate with a pending credential, and a missing or
+     * invalid one throws so the request is refused.
      *
      * @param  \Illuminate\Http\Request  $request
      * @param  string  $guard
      * @return ?\SineMacula\Laravel\Mfa\Context\PendingContext
      *
-     * @throws \RuntimeException
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function fromRequest(Request $request, string $guard): ?PendingContext;
 

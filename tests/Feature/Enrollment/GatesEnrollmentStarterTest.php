@@ -140,6 +140,8 @@ final class GatesEnrollmentStarterTest extends TestCase
      * pending credential that may not start.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testARequestServingNobodyIsNotFound(): void
     {
@@ -165,6 +167,8 @@ final class GatesEnrollmentStarterTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnInactiveIdentityIsRefused(): void
     {
@@ -182,6 +186,8 @@ final class GatesEnrollmentStarterTest extends TestCase
      * driver is asked.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testATypeThatMayNotStartIsRefused(): void
     {
@@ -218,6 +224,8 @@ final class GatesEnrollmentStarterTest extends TestCase
      * @param  string  $type
      * @param  string  $destination
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     #[DataProvider('invalidDestinations')]
     public function testAnInvalidDestinationIsRefused(string $type, string $destination): void
@@ -235,6 +243,8 @@ final class GatesEnrollmentStarterTest extends TestCase
      * As one with a bad destination.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testADeliveredTypeWithNoDestinationIsRefused(): void
     {
@@ -247,6 +257,8 @@ final class GatesEnrollmentStarterTest extends TestCase
      * The account name it shows; its absence is the caller's mistake.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testATypeThatProvisionsNeedsAnAccountName(): void
     {
@@ -262,6 +274,8 @@ final class GatesEnrollmentStarterTest extends TestCase
      * Nothing counts against it when one goes ahead.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testTheAddressThrottleRefusesAStart(): void
     {
@@ -288,6 +302,8 @@ final class GatesEnrollmentStarterTest extends TestCase
      * With when it lifts.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testALockedIdentityIsRefused(): void
     {
@@ -308,6 +324,8 @@ final class GatesEnrollmentStarterTest extends TestCase
      * With no time, since the ceiling does not lift by itself.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnIdentityAtTheFailureCeilingIsRefused(): void
     {
@@ -337,6 +355,8 @@ final class GatesEnrollmentStarterTest extends TestCase
      * With a confirmed factor and no step-up.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAFactorWithNoStepUpIsNotFresh(): void
     {
@@ -353,6 +373,8 @@ final class GatesEnrollmentStarterTest extends TestCase
      * not of the current generation's first factor.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAFirstFactorNeedsAReauthentication(): void
     {
@@ -414,6 +436,8 @@ final class GatesEnrollmentStarterTest extends TestCase
      * Off by default, then each condition refuses in turn.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testBootstrapHasItsConditions(): void
     {
@@ -446,6 +470,8 @@ final class GatesEnrollmentStarterTest extends TestCase
      * A direct call for a credential lacking it refuses.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testTheAuthorityAsksForTheActionNamed(): void
     {
@@ -471,6 +497,8 @@ final class GatesEnrollmentStarterTest extends TestCase
      * none is.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testBootstrapRefusesACombinationThePolicyDoesNotAccept(): void
     {
@@ -494,6 +522,8 @@ final class GatesEnrollmentStarterTest extends TestCase
      * later one is useful on another sign-in.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnActiveSessionRefusesACombinationOnlyForItsFirstFactor(): void
     {
@@ -532,6 +562,8 @@ final class GatesEnrollmentStarterTest extends TestCase
      * Per type and in all.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testTheConfirmedLimitsCountThisApplicationsOnly(): void
     {
@@ -553,6 +585,8 @@ final class GatesEnrollmentStarterTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testThePendingLimitCountsThisApplicationsLiveOnes(): void
     {
@@ -574,6 +608,8 @@ final class GatesEnrollmentStarterTest extends TestCase
      * Between capture and lock.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testASignInChangedBeforeTheLockStartsNothing(): void
     {
@@ -589,6 +625,8 @@ final class GatesEnrollmentStarterTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testACanceledSaveStopsTheStart(): void
     {
@@ -605,6 +643,8 @@ final class GatesEnrollmentStarterTest extends TestCase
      * A persistence seam that neither writes it nor throws.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAFactorThatWasNotWrittenStopsTheStart(): void
     {
@@ -622,6 +662,8 @@ final class GatesEnrollmentStarterTest extends TestCase
      * Not as a passkey.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testADisabledPasskeyIsADisabledType(): void
     {
@@ -634,6 +676,8 @@ final class GatesEnrollmentStarterTest extends TestCase
      * An application's own driver; the secret is returned alone.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testADriverMayKeepASecretWithNoUri(): void
     {
@@ -722,6 +766,8 @@ final class GatesEnrollmentStarterTest extends TestCase
      * The new one is refused until confirmed, then both verify.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAFactorBeingReplacedStaysUsableUntilTheNewOneIsConfirmed(): void
     {

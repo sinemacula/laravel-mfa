@@ -78,6 +78,8 @@ final class EnrollmentQueryBudgetTest extends PerformanceContractTestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testADeliveredStart(): void
     {

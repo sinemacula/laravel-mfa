@@ -91,6 +91,8 @@ final class EventSignInTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPendingVerificationNamesThePendingSignIn(): void
     {
@@ -110,6 +112,8 @@ final class EventSignInTest extends TestCase
      * and purpose, and name no sign-in.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAPendingVerificationsLockoutsNameNoSignIn(): void
     {
@@ -147,6 +151,8 @@ final class EventSignInTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnActiveVerificationNamesItsSignIn(): void
     {
@@ -174,6 +180,8 @@ final class EventSignInTest extends TestCase
      * The proof store has moved on by the time the refusal is reported.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAFactorRefusedAfterTheBindingNamesTheActiveSignIn(): void
     {
@@ -192,6 +200,8 @@ final class EventSignInTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testARecoveryCodeRedeemedOnAPendingSessionNamesThePendingSignIn(): void
     {
@@ -208,6 +218,8 @@ final class EventSignInTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testRecoveryCodesGeneratedForAnActiveCallerNameItsSignIn(): void
     {
@@ -227,6 +239,8 @@ final class EventSignInTest extends TestCase
      * Neither captures a sign-in, though the caller is on an active one.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testARenameAndAPreferredFactorNameNoSignIn(): void
     {

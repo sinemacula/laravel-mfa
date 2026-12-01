@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Tests\Feature\Enrollment;
 
+use Illuminate\Auth\AuthenticationException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SineMacula\Laravel\Mfa\Assurance\Combination;
@@ -51,7 +52,6 @@ use SineMacula\Laravel\Mfa\Verification\ProofAcceptance;
 use Tests\Fixtures\Context\Callers;
 use Tests\Fixtures\Context\FixedPendingSessionResolver;
 use Tests\Fixtures\Enrollment\Concerns\ArrangesEnrollment;
-use Tests\Fixtures\Exceptions\InvalidPendingCredentialException;
 use Tests\Fixtures\Seams\InterruptingProofStore;
 use Tests\TestCase;
 
@@ -130,6 +130,8 @@ final class GrantBindingEnrollmentConfirmerTest extends TestCase
      *
      * @param  array<string, string>  $change
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     #[DataProvider('otherBindings')]
     public function testAGrantBoundElsewhereIsNotFound(array $change): void
@@ -154,6 +156,8 @@ final class GrantBindingEnrollmentConfirmerTest extends TestCase
      * Wherever the database's collation would find them equal.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnOwnerDifferingInCaseIsNotTheOwner(): void
     {
@@ -171,6 +175,8 @@ final class GrantBindingEnrollmentConfirmerTest extends TestCase
      * A used grant returns none of the secrets again.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnUnknownGrantAndAUsedOneAreNotFound(): void
     {
@@ -191,6 +197,8 @@ final class GrantBindingEnrollmentConfirmerTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAGrantWhoseFactorIsGoneIsNotFound(): void
     {
@@ -208,6 +216,8 @@ final class GrantBindingEnrollmentConfirmerTest extends TestCase
      * The secret it was returned as, or its revealed value.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testTheGrantMayBeGivenAsASecretOrAsAString(): void
     {
@@ -224,6 +234,8 @@ final class GrantBindingEnrollmentConfirmerTest extends TestCase
      * a pending one.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAGrantServesOnlyTheKindOfSessionItsAuthorityDoes(): void
     {
@@ -247,6 +259,8 @@ final class GrantBindingEnrollmentConfirmerTest extends TestCase
      * As `expired`.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testAnAdvancedGenerationKillsTheGrant(): void
     {
@@ -265,6 +279,8 @@ final class GrantBindingEnrollmentConfirmerTest extends TestCase
      * Nothing is counted or reported.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testASignInChangedBeforeTheLockCountsNothing(): void
     {
@@ -288,6 +304,8 @@ final class GrantBindingEnrollmentConfirmerTest extends TestCase
      * to nobody.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testARequestServingNobodyIsNotFound(): void
     {
@@ -309,12 +327,14 @@ final class GrantBindingEnrollmentConfirmerTest extends TestCase
      * Through the resolver, unlike serving nobody.
      *
      * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
     public function testACredentialThatDoesNotValidateThrows(): void
     {
         $this->container()->instance(PendingSessionResolver::class, new FixedPendingSessionResolver(invalid: true));
 
-        $this->expectException(InvalidPendingCredentialException::class);
+        $this->expectException(AuthenticationException::class);
 
         $this->mfa()->confirmEnrollment(Callers::current(), 'any', '000000');
     }
