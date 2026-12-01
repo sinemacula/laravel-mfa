@@ -91,7 +91,7 @@ evidence cannot support a level. `meets($minimum)` is true for a level at or abo
 
 ## Requirements
 
-A requirement (`Requirements\Requirement`) asks for any of four parts (`Enums\RequirementPart`), each with an optional
+A requirement (`Requirements\Requirement`) asks for any of five parts (`Enums\RequirementPart`), each with an optional
 maximum age in seconds for the proof that satisfies it:
 
 | Part                      | Asks for                                                                                |
@@ -100,6 +100,7 @@ maximum age in seconds for the proof that satisfies it:
 | `multifactor`             | Multifactor authentication: distinct factor categories, or a multi-factor authenticator |
 | `minimum_level`           | At least the given assurance level                                                      |
 | `phishing_resistance`     | A phishing-resistant proof                                                              |
+| `unrestricted`            | Every other part met without relying on a restricted authenticator, such as an SMS code |
 
 ```php
 use SineMacula\Laravel\Mfa\Enums\AssuranceLevel;
@@ -109,6 +110,15 @@ $application = Requirement::none()->withAdditionalVerification();
 $operation   = Requirement::none()->withMinimumLevel(AssuranceLevel::AAL2, maxAge: 900);
 
 $effective = Requirement::strictest($application, $operation);
+```
+
+`unrestricted` lets a requirement refuse SMS for the identities you decide, while it still counts for everyone else.
+An SMS code after a password still meets `multifactor`, but `unrestricted` stays unmet until each other part is also
+met by a combination that relies on no restricted authenticator, so the evaluation tells you why the code did not
+count. Asked alone, it needs any such combination:
+
+```php
+$privileged = Requirement::none()->withMultifactor()->withUnrestricted();
 ```
 
 A maximum age is at least one second, and `unclassified` is no level to ask for. `Requirement::strictest()` composes
@@ -135,6 +145,9 @@ whether it is `restricted` (it relies on a restricted authenticator, such as an 
 reports, and the requirement parts it has `met` and left `unmet`. Accepted, multifactor and the level are separate
 answers: an email code after a password is accepted without being multifactor. `meetsRequirement()` is true when no
 part is unmet. An `amr` value is never blank or repeated, and no part is listed twice or both met and unmet.
+`assertJudges($requirement)` refuses an evaluation that does not list each part of the requirement as met or unmet, or
+lists another. The default requirement check runs it on every evaluation, so a combination policy that does not know a
+part fails closed; code of yours that calls a policy directly should run it too.
 
 An evaluation never reports more than its own answers allow, whichever combination policy built it:
 
@@ -229,7 +242,11 @@ one combination provides it on evidence no older than the part's maximum age:
 
 - `additional_verification` is met by an accepted combination, or by a multi-factor first factor on its own;
 - `multifactor`, `minimum_level` and `phishing_resistance` by a combination that is multifactor, reaches the level, or
-  is phishing-resistant.
+  is phishing-resistant;
+- `unrestricted` when each other part is also met by a combination that relies on no restricted authenticator, within
+  the shorter of that part's maximum age and its own; asked alone, by any such combination. A combination is
+  restricted when it holds an SMS proof and no multi-factor authenticator, so an SMS code after a passkey sign-in that
+  verified the person does not make it restricted.
 
 The evidence is the proof that completes the combination (the further proof, or the first factor or reauthentication
 on its own), unless the first factor provides the part on its own and the further proof does not: the part then rests
@@ -340,7 +357,7 @@ context keys are in [Events](events.md), and the configuration keys in [Configur
 | `Enums\Purpose`                 | `sign_in`, `reauthenticate`, `step_up`, `enrollment`                                                                                                                                                                                                                                                                                                   |
 | `Enums\KeyProtection`           | `hardware`, `software`                                                                                                                                                                                                                                                                                                                                 |
 | `Enums\AssuranceLevel`          | `aal1`, `aal2`, `aal3`, `unclassified`                                                                                                                                                                                                                                                                                                                 |
-| `Enums\RequirementPart`         | `additional_verification`, `multifactor`, `minimum_level`, `phishing_resistance`                                                                                                                                                                                                                                                                       |
+| `Enums\RequirementPart`         | `additional_verification`, `multifactor`, `minimum_level`, `phishing_resistance`, `unrestricted`                                                                                                                                                                                                                                                       |
 | `Enums\RequirementMode`         | `never`, `enrolled`, `always`                                                                                                                                                                                                                                                                                                                          |
 | `Enums\FactorStatus`            | `pending`, `confirmed`                                                                                                                                                                                                                                                                                                                                 |
 | `Enums\AttemptScope`            | `factor`, `identity`, `ip`                                                                                                                                                                                                                                                                                                                             |

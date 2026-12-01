@@ -35,11 +35,16 @@ final readonly class ProofRequirementCheck implements RequirementCheck
      * @return \SineMacula\Laravel\Mfa\Assurance\Evaluation
      *
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
+     * @throws \InvalidArgumentException
      */
     #[\Override]
     public function check(Requirement $requirement, Proof ...$proofs): Evaluation
     {
-        return $this->container->make(CombinationPolicy::class)->evaluate($requirement, ...self::ofOneSignIn($proofs));
+        $evaluation = $this->container->make(CombinationPolicy::class)->evaluate($requirement, ...self::ofOneSignIn($proofs));
+
+        $evaluation->assertJudges($requirement);
+
+        return $evaluation;
     }
 
     /**

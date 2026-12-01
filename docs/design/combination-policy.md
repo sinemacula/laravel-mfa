@@ -44,6 +44,11 @@ values they report, and which parts of a requirement they meet within each part'
   time: `additional_verification` by an accepted or multifactor combination, `multifactor` by a multifactor one,
   `minimum_level` by one at or above the level, and `phishing_resistance` by a phishing-resistant one. A maximum age is
   inclusive.
+- `unrestricted` is met when each other part asked is also met by a combination that is not restricted (it holds no
+  restricted authenticator, or holds a multi-factor one), on evidence within the shorter of that part's maximum age and
+  its own; asked alone, by any such combination within its own. The other parts are judged as before, so a restricted
+  combination can meet `multifactor` while `unrestricted` stays unmet. The requirement holds until the earliest of
+  these conditions lapses.
 - The evidence for a part is the proof that completes the combination (the further proof, or the lone first factor or
   reauthentication), unless the first factor provides the part on its own and the further proof does not; the part then
   rests on the first factor and is as old as it. A fresh weaker proof never refreshes an old stronger one.
@@ -59,6 +64,8 @@ values they report, and which parts of a requirement they meet within each part'
 
 ## Failure / Edge Cases
 
+- An SMS code after a password meets `multifactor` but not `unrestricted`; a TOTP code after the same password meets
+  both. An SMS code after a verified passkey sign-in meets both, as the passkey is a multi-factor authenticator.
 - A phone code followed by an SMS code to the same phone, or an email code followed by one to the same address, is
   refused by `accepts()`; were such a proof passed to `evaluate()`, it would count for nothing, leaving the first
   factor's own classification.
@@ -111,6 +118,11 @@ values they report, and which parts of a requirement they meet within each part'
   `testAProofBoundElsewhereCountsForNothing`
 - `tests/Unit/Assurance/DefaultCombinationPolicyTest.php`
   `testNeverReportsAal3`
+- `tests/Unit/Assurance/DefaultCombinationPolicyTest.php`
+  `testUnrestrictedRefusesARestrictedCombination`, `testUnrestrictedEvidenceIsHeldToTheOtherPartsAge`,
+  `testUnrestrictedHoldsTheOtherPartsToItsOwnAge`, `testAnUnrestrictedRequirementLapsesWithItsUnrestrictedEvidence`
+- `tests/Unit/Requirements/ProofRequirementCheckTest.php`
+  `testAPolicyThatDoesNotJudgeEveryPartIsRefused`
 - `tests/Unit/Assurance/AuthenticatorTest.php`
   `testClassifiesTheProof`
 - `tests/Unit/Assurance/CombinationTest.php`

@@ -29,7 +29,9 @@ referencing another's.
   part any input asks for, the highest minimum level and, per part, the shortest maximum age, where no maximum age
   allows any; the result is the same in any order of its inputs, and a session that meets it meets each input.
 - An evaluation's `amr` values are never blank or repeated, and a requirement part is listed at most once across met
-  and unmet.
+  and unmet. `Evaluation::assertJudges()` refuses one that does not list exactly the requirement's parts across met
+  and unmet; `Requirements\ProofRequirementCheck` runs it on every evaluation, so a policy unaware of a part fails
+  closed.
 - An evaluation reports nothing its own answers rule out: `additional_verification` is met only when the combination
   is accepted or multifactor, `multifactor` only when it is multifactor, `phishing_resistance` only when it is
   phishing-resistant, and `minimum_level` never at `unclassified`; `mfa` is in `amr` only for a multifactor

@@ -10,6 +10,7 @@ use PHPUnit\Framework\TestCase;
 use SineMacula\Laravel\Mfa\Assurance\Evaluation;
 use SineMacula\Laravel\Mfa\Enums\AssuranceLevel;
 use SineMacula\Laravel\Mfa\Enums\RequirementPart;
+use SineMacula\Laravel\Mfa\Requirements\Requirement;
 
 /**
  * @author      Ben Carey <bdmc@sinemacula.co.uk>
@@ -180,6 +181,56 @@ final class EvaluationTest extends TestCase
         $this->expectExceptionMessage($message);
 
         new Evaluation($accepted, $multifactor, $level, $phishingResistant, false, $amr, $met, []);
+    }
+
+    /**
+     * In whatever order the parts are listed.
+     *
+     * @return void
+     */
+    public function testAnEvaluationJudgingEveryPartAskedPasses(): void
+    {
+        $requirement = Requirement::none()->withUnrestricted()->withMinimumLevel(AssuranceLevel::AAL2)->withMultifactor();
+
+        $all     = [RequirementPart::MULTIFACTOR, RequirementPart::MINIMUM_LEVEL, RequirementPart::UNRESTRICTED];
+        $met     = new Evaluation(true, true, AssuranceLevel::AAL2, false, false, ['otp', 'mfa'], $all, []);
+        $unmet   = [RequirementPart::MINIMUM_LEVEL, RequirementPart::MULTIFACTOR];
+        $partial = new Evaluation(true, true, AssuranceLevel::AAL2, false, false, ['otp', 'mfa'], [RequirementPart::UNRESTRICTED], $unmet);
+
+        $met->assertJudges($requirement);
+        $partial->assertJudges($requirement);
+
+        self::assertSame($all, $met->met);
+    }
+
+    /**
+     * @return iterable<string, array{\SineMacula\Laravel\Mfa\Requirements\Requirement, string}>
+     */
+    public static function provideMisjudgedRequirements(): iterable
+    {
+        yield 'a part left out' => [
+            Requirement::none()->withMultifactor()->withUnrestricted(),
+            'The evaluation judges [multifactor] but the requirement asks [multifactor, unrestricted].',
+        ];
+        yield 'a part not asked' => [Requirement::none(), 'The evaluation judges [multifactor] but the requirement asks [].'];
+    }
+
+    /**
+     * A policy unaware of a part fails closed rather than passing it.
+     *
+     * @param  \SineMacula\Laravel\Mfa\Requirements\Requirement  $requirement
+     * @param  string  $message
+     * @return void
+     */
+    #[DataProvider('provideMisjudgedRequirements')]
+    public function testAnEvaluationNotJudgingTheRequirementIsRefused(Requirement $requirement, string $message): void
+    {
+        $evaluation = new Evaluation(true, true, AssuranceLevel::AAL2, false, false, ['otp', 'mfa'], [RequirementPart::MULTIFACTOR], []);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage($message);
+
+        $evaluation->assertJudges($requirement);
     }
 
     /**

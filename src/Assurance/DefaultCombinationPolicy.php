@@ -21,7 +21,8 @@ use SineMacula\Laravel\Mfa\Requirements\Requirement;
  * name a reference and they differ. Exactly one first factor on a known channel
  * is required; proofs bound elsewhere, made before it or dated in the future
  * count for nothing. A part is met when one combination provides it within its
- * maximum age.
+ * maximum age, and `unrestricted` when each other part asked is also met by a
+ * combination relying on no restricted authenticator.
  *
  * An external provider's first factor adds no level; an application that trusts
  * its provider's reported methods rebinds the policy.
@@ -333,7 +334,7 @@ final class DefaultCombinationPolicy implements CombinationPolicy
     }
 
     /**
-     * One combination provides the part within its maximum age.
+     * Each of the part's conditions holds for some combination.
      *
      * @param  \SineMacula\Laravel\Mfa\Requirements\Requirement  $requirement
      * @param  \SineMacula\Laravel\Mfa\Enums\RequirementPart  $part
@@ -343,16 +344,40 @@ final class DefaultCombinationPolicy implements CombinationPolicy
      */
     private static function isMet(Requirement $requirement, RequirementPart $part, array $combinations, CarbonImmutable $now): bool
     {
-        $maxAge   = $requirement->maxAge($part);
-        $provides = static fn (Combination $combination): bool => self::provides($combination, $part, $requirement->minimumLevel);
-
-        foreach ($combinations as $combination) {
-            if ($combination->holdsWithin($provides, $maxAge, $now)) {
-                return true;
+        foreach (self::conditions($requirement, $part) as [$provides, $maxAge]) {
+            if (!self::hasCombinationWhere($combinations, static fn (Combination $combination): bool => $combination->holdsWithin($provides, $maxAge, $now))) {
+                return false;
             }
         }
 
-        return false;
+        return true;
+    }
+
+    /**
+     * What must hold and within what age: the part itself, or for
+     * `unrestricted` each part asked, itself included, met by an unrestricted
+     * combination within the shorter age.
+     *
+     * @param  \SineMacula\Laravel\Mfa\Requirements\Requirement  $requirement
+     * @param  \SineMacula\Laravel\Mfa\Enums\RequirementPart  $part
+     * @return list<array{\Closure(\SineMacula\Laravel\Mfa\Assurance\Combination): bool, ?int}>
+     */
+    private static function conditions(Requirement $requirement, RequirementPart $part): array
+    {
+        $maxAge = $requirement->maxAge($part);
+
+        if ($part !== RequirementPart::UNRESTRICTED) {
+            return [[static fn (Combination $combination): bool => self::provides($combination, $part, $requirement->minimumLevel), $maxAge]];
+        }
+
+        return array_map(static function (RequirementPart $other) use ($requirement, $maxAge): array {
+            $ages = array_filter([$requirement->maxAge($other), $maxAge], is_int(...));
+
+            return [
+                static fn (Combination $combination): bool => !$combination->isRestricted() && self::provides($combination, $other, $requirement->minimumLevel),
+                $ages === [] ? null : min($ages),
+            ];
+        }, $requirement->parts());
     }
 
     /**
@@ -379,7 +404,8 @@ final class DefaultCombinationPolicy implements CombinationPolicy
     }
 
     /**
-     * The earliest age-bounded part's lapse, or `null` when none is bounded.
+     * The earliest age-bounded condition's lapse, or `null` when none is
+     * bounded.
      *
      * @param  \SineMacula\Laravel\Mfa\Requirements\Requirement  $requirement
      * @param  list<\SineMacula\Laravel\Mfa\Assurance\Combination>  $combinations
@@ -387,11 +413,11 @@ final class DefaultCombinationPolicy implements CombinationPolicy
      */
     private static function metUntil(Requirement $requirement, array $combinations): ?CarbonImmutable
     {
-        $until = null;
+        $until      = null;
+        $conditions = array_merge(...array_map(static fn (RequirementPart $part): array => self::conditions($requirement, $part), $requirement->parts()));
 
-        foreach ($requirement->parts() as $part) {
-            $maxAge = $requirement->maxAge($part);
-            $held   = $maxAge === null ? null : self::partHeldUntil($requirement, $part, $maxAge, $combinations);
+        foreach ($conditions as [$provides, $maxAge]) {
+            $held = $maxAge === null ? null : self::heldUntil($provides, $maxAge, $combinations);
 
             if ($held === null || ($until !== null && $held->greaterThanOrEqualTo($until))) {
                 continue;
@@ -404,19 +430,17 @@ final class DefaultCombinationPolicy implements CombinationPolicy
     }
 
     /**
-     * The latest time any providing combination holds the part, `$maxAge` in
+     * The latest time any combination holds the condition, `$maxAge` in
      * seconds.
      *
-     * @param  \SineMacula\Laravel\Mfa\Requirements\Requirement  $requirement
-     * @param  \SineMacula\Laravel\Mfa\Enums\RequirementPart  $part
+     * @param  \Closure(\SineMacula\Laravel\Mfa\Assurance\Combination): bool  $provides
      * @param  int  $maxAge
      * @param  list<\SineMacula\Laravel\Mfa\Assurance\Combination>  $combinations
      * @return ?\Carbon\CarbonImmutable
      */
-    private static function partHeldUntil(Requirement $requirement, RequirementPart $part, int $maxAge, array $combinations): ?CarbonImmutable
+    private static function heldUntil(\Closure $provides, int $maxAge, array $combinations): ?CarbonImmutable
     {
-        $provides = static fn (Combination $combination): bool => self::provides($combination, $part, $requirement->minimumLevel);
-        $latest   = null;
+        $latest = null;
 
         foreach ($combinations as $combination) {
             $held = $combination->heldUntil($provides, $maxAge);
@@ -444,6 +468,7 @@ final class DefaultCombinationPolicy implements CombinationPolicy
             RequirementPart::MULTIFACTOR             => $combination->isMultifactor(),
             RequirementPart::MINIMUM_LEVEL           => $minimumLevel !== null && $combination->level()->meets($minimumLevel),
             RequirementPart::PHISHING_RESISTANCE     => $combination->isPhishingResistant(),
+            RequirementPart::UNRESTRICTED            => !$combination->isRestricted(),
         };
     }
 }

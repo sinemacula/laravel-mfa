@@ -13,6 +13,7 @@ use SineMacula\Laravel\Mfa\Enums\AssuranceLevel;
 use SineMacula\Laravel\Mfa\Enums\RequirementPart;
 use SineMacula\Laravel\Mfa\Requirements\ProofRequirementCheck;
 use SineMacula\Laravel\Mfa\Requirements\Requirement;
+use Tests\Fixtures\Requirements\PartBlindCombinationPolicy;
 use Tests\Fixtures\Requirements\RecordingCombinationPolicy;
 use Tests\Fixtures\Requirements\SignInProofs;
 use Tests\TestCase;
@@ -199,6 +200,24 @@ final class ProofRequirementCheckTest extends TestCase
     public function testIsTheBoundCheck(): void
     {
         self::assertInstanceOf(ProofRequirementCheck::class, $this->container()->make(RequirementCheck::class));
+    }
+
+    /**
+     * The policy leaves `unrestricted` out of both lists, so the requirement
+     * would pass whatever proved it.
+     *
+     * @return void
+     */
+    public function testAPolicyThatDoesNotJudgeEveryPartIsRefused(): void
+    {
+        $this->container()->instance(CombinationPolicy::class, new PartBlindCombinationPolicy);
+
+        $signIn = new SignInProofs;
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('The evaluation judges [multifactor] but the requirement asks [multifactor, unrestricted].');
+
+        $this->check()->check(Requirement::none()->withMultifactor()->withUnrestricted(), $signIn->password(), $signIn->totp());
     }
 
     /**
