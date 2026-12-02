@@ -457,12 +457,12 @@ final class DeliveredEnrollmentStarterTest extends TestCase
 
         $this->pendingSession($user, null, [PendingAction::SEND_CODE, PendingAction::VERIFY]);
 
-        self::assertSame(FailureReason::NOT_FOUND, $gateway->send(Callers::current(), $factor, $binding)->reason);
-        self::assertSame(FailureReason::NOT_FOUND, $gateway->verify(Callers::current(), $factor, $binding, (string) $row->challenge_id, $code)->reason);
+        self::assertSame(FailureReason::ACTION_NOT_ALLOWED, $gateway->send(Callers::current(), $factor, $binding)->reason);
+        self::assertSame(FailureReason::ACTION_NOT_ALLOWED, $gateway->verify(Callers::current(), $factor, $binding, (string) $row->challenge_id, $code)->reason);
 
         $this->pendingSession($user, null, [PendingAction::CONFIRM_BOOTSTRAP_ENROLLMENT]);
 
-        self::assertSame(FailureReason::NOT_FOUND, $gateway->send(Callers::current(), $factor, $binding)->reason);
+        self::assertSame(FailureReason::ACTION_NOT_ALLOWED, $gateway->send(Callers::current(), $factor, $binding)->reason);
         self::assertNull($gateway->verify(Callers::current(), $factor, $binding, (string) $row->challenge_id, $code)->reason);
     }
 

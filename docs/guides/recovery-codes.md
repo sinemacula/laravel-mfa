@@ -116,8 +116,8 @@ These are refused before any attempt is made, so nothing is counted and no code 
 | `action_not_allowed` | A pending session that does not allow `mfa.verify`                |
 
 A code that matches nothing fails with `invalid_code`, and an attempt a lockout refuses with `locked`. An identity at
-the failure ceiling is `locked` with no time, while a usable factor can still recover it. Every failure but the last row
-above dispatches one `VerificationFailed` with its reason; a success dispatches `VerificationPassed`, then
+the failure ceiling is `locked` with no time, while a usable factor can still recover it. Every failure but the last two
+rows above dispatches one `VerificationFailed` with its reason; a success dispatches `VerificationPassed`, then
 `RecoveryCodeUsed` with how many codes remain unused, then, when that is at or below a `recovery_codes.low_count` above
 zero, `RecoveryCodesLow`, so the application can prompt for a new set. Each is dispatched once the change has committed
 (see [Events](events.md)). A refusal by the completion seam rolls the code's use back; with the default seams, the proof

@@ -138,8 +138,11 @@ final class PackageChallengeGatewayTest extends TestCase
             ),
         ));
 
-        self::assertFalse($this->gateway()->verify(Callers::current(), $this->factor, $this->emailBinding($this->user), 'challenge-1', '123456')->hasPassed());
-        self::assertSame(FailureReason::NOT_FOUND, $this->gateway()->send(Callers::current(), $this->factor, $this->emailBinding($this->user))->reason);
+        $verified = $this->gateway()->verify(Callers::current(), $this->factor, $this->emailBinding($this->user), 'challenge-1', '123456');
+
+        self::assertFalse($verified->hasPassed());
+        self::assertSame(FailureReason::ACTION_NOT_ALLOWED, $verified->reason);
+        self::assertSame(FailureReason::ACTION_NOT_ALLOWED, $this->gateway()->send(Callers::current(), $this->factor, $this->emailBinding($this->user))->reason);
         self::assertSame([], $this->mailbox->sent());
     }
 

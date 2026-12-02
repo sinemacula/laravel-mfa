@@ -66,8 +66,8 @@ final readonly class PackageChallengeGateway implements ChallengeGateway
     {
         $served = $this->served($caller, self::actionOf($binding, PendingAction::SEND_CODE, PendingAction::START_BOOTSTRAP_ENROLLMENT), $binding);
 
-        if ($served === null) {
-            return SendResult::refused(FailureReason::NOT_FOUND);
+        if ($served instanceof FailureReason) {
+            return SendResult::refused($served);
         }
 
         $driver = $this->driver($factor);
@@ -98,8 +98,8 @@ final readonly class PackageChallengeGateway implements ChallengeGateway
     {
         $served = $this->served($caller, self::actionOf($binding, PendingAction::VERIFY, PendingAction::CONFIRM_BOOTSTRAP_ENROLLMENT), $binding);
 
-        if ($served === null) {
-            return ChallengeOutcome::refused(FailureReason::NOT_FOUND, 'The binding does not name the identity the caller is.');
+        if ($served instanceof FailureReason) {
+            return ChallengeOutcome::refused($served, 'The caller is not served for the binding.');
         }
 
         return StorageTransaction::run(function () use ($served, $factor, $binding, $challengeId, $code): ChallengeOutcome {
@@ -121,26 +121,26 @@ final readonly class PackageChallengeGateway implements ChallengeGateway
     }
 
     /**
-     * The caller, when the binding matches its own exactly.
+     * The caller, when the binding matches its own exactly, or why not.
      *
      * @param  \SineMacula\Laravel\Mfa\Context\CallerContext  $context
      * @param  \SineMacula\Laravel\Mfa\Enums\PendingAction  $action
      * @param  \SineMacula\Laravel\Mfa\Proofs\ProofBinding  $binding
-     * @return ?\SineMacula\Laravel\Mfa\Context\Caller
+     * @return \SineMacula\Laravel\Mfa\Context\Caller|\SineMacula\Laravel\Mfa\Enums\FailureReason
      *
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      * @throws \InvalidArgumentException
      * @throws \SineMacula\Laravel\Mfa\Exceptions\UnsupportedIdentifierException
      */
-    private function served(CallerContext $context, PendingAction $action, ProofBinding $binding): ?Caller
+    private function served(CallerContext $context, PendingAction $action, ProofBinding $binding): Caller|FailureReason
     {
-        $caller = $this->callers->resolve($context, $action);
+        $caller = $this->callers->serve($context, $action);
 
-        if ($caller === null) {
-            return null;
+        if ($caller instanceof FailureReason) {
+            return $caller;
         }
 
-        return $this->callers->binding($caller, $binding->purpose)?->toArray() === $binding->toArray() ? $caller : null;
+        return $this->callers->binding($caller, $binding->purpose)?->toArray() === $binding->toArray() ? $caller : FailureReason::NOT_FOUND;
     }
 
     /**
