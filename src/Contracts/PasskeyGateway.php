@@ -13,7 +13,8 @@ use SineMacula\Laravel\Mfa\Proofs\ProofBinding;
  * The WebAuthn side of passkeys as a factor. Verification checks the bound
  * challenge, relying party, origin, signature, credential owner and sign
  * counter (a synced passkey's zero is not refused), and returns what it
- * observed.
+ * observed. A request's allowlist is kept with its challenge, so a credential
+ * outside it never verifies, whatever list verification is given.
  *
  * @api
  *
@@ -40,7 +41,7 @@ interface PasskeyGateway
 
     /**
      * Assertion request options bound as the binding says and limited to the
-     * credentials.
+     * credentials, which are kept with the challenge.
      *
      * @param  \SineMacula\Laravel\Mfa\Contracts\MultiFactorAuthenticatable  $identity
      * @param  \SineMacula\Laravel\Mfa\Proofs\ProofBinding  $binding
@@ -51,8 +52,10 @@ interface PasskeyGateway
     public function requestAssertion(MultiFactorAuthenticatable $identity, ProofBinding $binding, #[\SensitiveParameter] array $credentialIds, ClientContext $client): array;
 
     /**
-     * A failure (`invalid_code`, `expired`, `replayed`) counts as an attempt; a
-     * gateway that cannot verify at all throws, which counts nothing.
+     * An assertion from a credential outside both the issued allowlist and
+     * `$credentialIds` fails. A failure (`invalid_code`, `expired`, `replayed`)
+     * counts as an attempt; a gateway that cannot verify at all throws, which
+     * counts nothing.
      *
      * @param  \SineMacula\Laravel\Mfa\Contracts\MultiFactorAuthenticatable  $identity
      * @param  \SineMacula\Laravel\Mfa\Proofs\ProofBinding  $binding

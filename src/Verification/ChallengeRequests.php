@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace SineMacula\Laravel\Mfa\Verification;
 
+use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -19,6 +20,7 @@ use SineMacula\Laravel\Mfa\Context\CallerContextResolver;
 use SineMacula\Laravel\Mfa\Contracts\ChallengeGateway;
 use SineMacula\Laravel\Mfa\Contracts\CodeDeliveryDriver;
 use SineMacula\Laravel\Mfa\Contracts\EloquentFactor;
+use SineMacula\Laravel\Mfa\Database\ConfiguredModels;
 use SineMacula\Laravel\Mfa\Drivers\DriverResolver;
 use SineMacula\Laravel\Mfa\Enums\FailureReason;
 use SineMacula\Laravel\Mfa\Enums\PendingAction;
@@ -115,9 +117,6 @@ final readonly class ChallengeRequests
     }
 
     /**
-     * Only the package's own refusals become a reason; a seam's exception
-     * propagates.
-     *
      * @param  \SineMacula\Laravel\Mfa\Context\CallerContext  $context
      * @param  mixed  $factorId
      * @param  ?\SineMacula\Laravel\Mfa\Enums\Purpose  $purpose
@@ -128,6 +127,48 @@ final readonly class ChallengeRequests
      */
     public function requestAssertion(CallerContext $context, mixed $factorId, ?Purpose $purpose = null): AssertionRequest
     {
+        return $this->assertionRequest($context, $purpose, function (Caller $caller, ProofBinding $binding) use ($factorId): array {
+
+            $factor = $this->guard->factor($caller->identity, $factorId, $binding->application);
+
+            return $this->assertionUnderLock($caller, $binding, $factor);
+        });
+    }
+
+    /**
+     * Allowing every passkey of the identity that can take part.
+     *
+     * @param  \SineMacula\Laravel\Mfa\Context\CallerContext  $context
+     * @param  ?\SineMacula\Laravel\Mfa\Enums\Purpose  $purpose
+     * @return \SineMacula\Laravel\Mfa\Passkeys\AssertionRequest
+     *
+     * @throws \SineMacula\Laravel\Mfa\Exceptions\OperationRefusedException
+     * @throws \Throwable
+     */
+    public function requestPasskeyAssertion(CallerContext $context, ?Purpose $purpose = null): AssertionRequest
+    {
+        return $this->assertionRequest($context, $purpose, function (Caller $caller, ProofBinding $binding): array {
+
+            $this->guard->identity($caller->identity);
+
+            return $this->assertionUnderLock($caller, $binding, null);
+        });
+    }
+
+    /**
+     * Only the package's own refusals become a reason; a seam's exception
+     * propagates.
+     *
+     * @param  \SineMacula\Laravel\Mfa\Context\CallerContext  $context
+     * @param  ?\SineMacula\Laravel\Mfa\Enums\Purpose  $purpose
+     * @param  \Closure(\SineMacula\Laravel\Mfa\Context\Caller, \SineMacula\Laravel\Mfa\Proofs\ProofBinding): array<string, mixed>  $options
+     * @return \SineMacula\Laravel\Mfa\Passkeys\AssertionRequest
+     *
+     * @throws \SineMacula\Laravel\Mfa\Exceptions\OperationRefusedException
+     * @throws \Throwable
+     */
+    private function assertionRequest(CallerContext $context, ?Purpose $purpose, \Closure $options): AssertionRequest
+    {
         $caller = $this->callers->resolve($context, PendingAction::VERIFY);
 
         if ($caller === null) {
@@ -135,34 +176,120 @@ final readonly class ChallengeRequests
         }
 
         try {
-            return AssertionRequest::started($this->assertionOptions($caller, $factorId, $purpose));
+            $allowed = PurposeRule::resolve($caller, $purpose);
+
+            OperationRefusedException::byPackageUnless($allowed !== null, FailureReason::NOT_ACCEPTED, 'An assertion is not requested for that purpose.');
+
+            $binding = $this->callers->binding($caller, $allowed);
+
+            OperationRefusedException::byPackageUnless($binding !== null, FailureReason::NOT_FOUND, 'The identity has no sign-in to bind the ceremony to.');
+
+            return AssertionRequest::started($options($caller, $binding));
         } catch (OperationRefusedException $exception) {
             return $exception->byPackage ? AssertionRequest::refused($exception->reason) : throw $exception;
         }
     }
 
     /**
+     * Hold a slot of the IP address's window and the identity's lock, and
+     * resolve the caller again under it, as sending a code does; with no
+     * factor, for every passkey that can take part.
+     *
      * @param  \SineMacula\Laravel\Mfa\Context\Caller  $caller
-     * @param  mixed  $factorId
-     * @param  ?\SineMacula\Laravel\Mfa\Enums\Purpose  $purpose
+     * @param  \SineMacula\Laravel\Mfa\Proofs\ProofBinding  $binding
+     * @param  (\Illuminate\Database\Eloquent\Model&\SineMacula\Laravel\Mfa\Contracts\EloquentFactor)|null  $factor
      * @return array<string, mixed>
      *
      * @throws \SineMacula\Laravel\Mfa\Exceptions\OperationRefusedException
      * @throws \Throwable
      */
-    private function assertionOptions(Caller $caller, mixed $factorId, ?Purpose $purpose): array
+    private function assertionUnderLock(Caller $caller, ProofBinding $binding, (EloquentFactor&Model)|null $factor): array
     {
-        $allowed = PurposeRule::resolve($caller, $purpose);
+        $model  = new (ConfiguredModels::factor($this->container->make(Repository::class)));
+        $result = [];
 
-        OperationRefusedException::byPackageUnless($allowed !== null, FailureReason::NOT_ACCEPTED, 'An assertion is not requested for that purpose.');
+        $outcome = $this->attempts->throttled(
+            $caller->client->ip,
+            function () use ($caller, $binding, $factor, $model, &$result): AttemptOutcome {
 
-        $binding = $this->callers->binding($caller, $allowed);
+                $result = FactorStateTransaction::forIdentity($caller->identity, $model, function (Collection $factors) use ($caller, $binding, $factor): array {
 
-        OperationRefusedException::byPackageUnless($binding !== null, FailureReason::NOT_FOUND, 'The identity has no sign-in to bind the ceremony to.');
+                    $current = $this->callers->still($caller, PendingAction::VERIFY, $binding)
+                        ?? throw OperationRefusedException::byPackage(FailureReason::NOT_FOUND, 'The sign-in changed before the identity\'s lock was held.');
 
-        $factor = $this->guard->factor($caller->identity, $factorId, $binding->application);
+                    return $factor === null
+                        ? $this->passkeyOptions($current, $binding, $factors)
+                        : $this->factorOptions($current, $binding, LockedFactors::find($factor, $factors));
+                });
+
+                return AttemptOutcome::uncounted();
+            },
+        );
+
+        OperationRefusedException::byPackageUnless($outcome->lockout === null, FailureReason::LOCKED, 'The request\'s IP address is throttled.');
+
+        return $result;
+    }
+
+    /**
+     * @param  \SineMacula\Laravel\Mfa\Context\Caller  $caller
+     * @param  \SineMacula\Laravel\Mfa\Proofs\ProofBinding  $binding
+     * @param  (\Illuminate\Database\Eloquent\Model&\SineMacula\Laravel\Mfa\Contracts\EloquentFactor)|null  $factor
+     * @return array<string, mixed>
+     *
+     * @throws \SineMacula\Laravel\Mfa\Exceptions\OperationRefusedException
+     * @throws \Throwable
+     */
+    private function factorOptions(Caller $caller, ProofBinding $binding, (EloquentFactor&Model)|null $factor): array
+    {
+        OperationRefusedException::byPackageUnless($factor !== null, FailureReason::NOT_FOUND, 'The factor is no longer among the identity\'s factors.');
+
+        $admission = $this->container->make(ChallengeCounters::class)->underLock($caller->context(), $factor, $binding);
+
+        OperationRefusedException::byPackageUnless($admission->isAdmitted(), $admission->reason ?? FailureReason::NOT_FOUND, $admission->detail);
 
         return $this->container->make(PasskeyAssertions::class)->options($caller->identity, $factor, $binding, $caller->pending, $caller->client);
+    }
+
+    /**
+     * Every passkey admitted and allowed; with none, the reason they all share,
+     * or `not_found`.
+     *
+     * @param  \SineMacula\Laravel\Mfa\Context\Caller  $caller
+     * @param  \SineMacula\Laravel\Mfa\Proofs\ProofBinding  $binding
+     * @param  \Illuminate\Database\Eloquent\Collection<int, \Illuminate\Database\Eloquent\Model&\SineMacula\Laravel\Mfa\Contracts\EloquentFactor>  $factors
+     * @return array<string, mixed>
+     *
+     * @throws \SineMacula\Laravel\Mfa\Exceptions\OperationRefusedException
+     * @throws \Throwable
+     */
+    private function passkeyOptions(Caller $caller, ProofBinding $binding, Collection $factors): array
+    {
+        $counters    = $this->container->make(ChallengeCounters::class);
+        $passkeys    = $this->container->make(PasskeyAssertions::class);
+        $credentials = [];
+        $reasons     = [];
+
+        foreach ($factors as $factor) {
+            if ($factor->getType() !== PasskeyAssertions::TYPE) {
+                continue;
+            }
+
+            $admission = $counters->underLock($caller->context(), $factor, $binding);
+            $allowed   = $admission->isAdmitted() ? $passkeys->allowed($caller->identity, $factor, $binding, $caller->pending) : $admission->reason ?? FailureReason::NOT_FOUND;
+
+            if ($allowed instanceof FailureReason) {
+                $reasons[$allowed->value] = $allowed;
+            } else {
+                $credentials[] = $allowed;
+            }
+        }
+
+        $shared = count($reasons) === 1 ? reset($reasons) : FailureReason::NOT_FOUND;
+
+        OperationRefusedException::byPackageUnless($credentials !== [], $shared, 'No passkey of the identity can take part.');
+
+        return $passkeys->request($caller->identity, $binding, $credentials, $caller->client);
     }
 
     /**

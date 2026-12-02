@@ -145,6 +145,7 @@ final class MfaManagerTest extends TestCase
         $started = AssertionRequest::started(['challenge' => 'options']);
 
         yield 'requestAssertion' => ['requestAssertion', ChallengeRequests::class, 'requestAssertion', [$caller, 'factor-1', Purpose::SIGN_IN], $started];
+        yield 'requestPasskeyAssertion' => ['requestPasskeyAssertion', ChallengeRequests::class, 'requestPasskeyAssertion', [$caller, Purpose::SIGN_IN], $started];
 
         $failed = VerificationResult::failed(FailureReason::INVALID_CODE, 'The code did not match.');
 
@@ -252,6 +253,7 @@ final class MfaManagerTest extends TestCase
         $requests = \Mockery::mock($this->container()->make(ChallengeRequests::class));
         $requests->shouldReceive('sendCode')->once()->with($caller, 'factor-1', null)->andReturn($refused);
         $requests->shouldReceive('requestAssertion')->once()->with($caller, 'factor-1', null)->andReturn($assertion);
+        $requests->shouldReceive('requestPasskeyAssertion')->once()->with($caller, null)->andReturn($assertion);
 
         $requirements = \Mockery::mock($this->container()->make(RequirementService::class));
         $requirements->shouldReceive('isFresh')->once()->with($caller, 'mfa.add_factor', null)->andReturnFalse();
@@ -263,6 +265,7 @@ final class MfaManagerTest extends TestCase
         self::assertSame($result, $this->manager()->verify($caller, $submission));
         self::assertSame($refused, $this->manager()->sendCode($caller, 'factor-1'));
         self::assertSame($assertion, $this->manager()->requestAssertion($caller, 'factor-1'));
+        self::assertSame($assertion, $this->manager()->requestPasskeyAssertion($caller));
         self::assertFalse($this->manager()->isFresh($caller, 'mfa.add_factor'));
     }
 

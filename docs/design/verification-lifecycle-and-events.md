@@ -8,8 +8,9 @@ leaves the package, and the order of the events listeners and audit sinks attach
 
 ## Invariants
 
-- `Mfa::verify()` is the one way a code, a recovery code or an assertion becomes a proof. `Mfa::sendCode()` and
-  `Mfa::requestAssertion()` are bound the same way, and `Mfa::offeredFactors()` is advisory.
+- `Mfa::verify()` is the one way a code, a recovery code or an assertion becomes a proof. `Mfa::sendCode()`,
+`Mfa::requestAssertion()` and `Mfa::requestPasskeyAssertion()` are bound the same way, and `Mfa::offeredFactors()` is
+advisory.
 - One binding (owner, application, sign-in, purpose) is captured by `Context\CallerContextResolver::binding()` and
   threaded through a code's issue, its check, the attempt's application, the driver and the proof. A sign-in id is never
   the Laravel session's id, so a code of sign-in A is looked up under B's session hash, finds nothing and answers

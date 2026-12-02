@@ -14,7 +14,8 @@ use SineMacula\Laravel\Mfa\Proofs\ProofBinding;
 
 /**
  * Answers every assertion with the one it is given, for a non-empty allowlist
- * and response unless told to skip either check, and keeps what it was asked.
+ * and response and a credential the binding's last request allowed, unless told
+ * to skip a check, and keeps what it was asked.
  *
  * @author      Ben Carey <bdmc@sinemacula.co.uk>
  * @copyright   2026 Sine Macula Limited
@@ -34,6 +35,9 @@ final class FakePasskeyGateway implements PasskeyGateway
 
     /** @var list<string> Applications the passkeys were listed for, oldest first. */
     public array $listedFor = [];
+
+    /** @var array<string, list<string>> The allowlist last requested for each binding. */
+    private array $issued = [];
 
     /**
      * @param  list<string>  $registered
@@ -106,8 +110,9 @@ final class FakePasskeyGateway implements PasskeyGateway
             throw $this->requestRefusal;
         }
 
-        $this->requested[] = $credentialIds;
-        $this->clients[]   = $client;
+        $this->requested[]                 = $credentialIds;
+        $this->clients[]                   = $client;
+        $this->issued[self::key($binding)] = $credentialIds;
 
         return ['challenge' => 'fake-challenge', 'session' => $binding->sessionId, 'allowCredentials' => $credentialIds];
     }
@@ -137,6 +142,31 @@ final class FakePasskeyGateway implements PasskeyGateway
             throw $this->refusal;
         }
 
-        return ($this->checksAllowlist && $credentialIds === []) || ($this->checksResponse && $response === []) ? FailureReason::INVALID_CODE : $this->assertion;
+        return ($this->checksAllowlist && $credentialIds === []) || ($this->checksResponse && $response === []) || !$this->allowedByTheRequest($binding)
+            ? FailureReason::INVALID_CODE
+            : $this->assertion;
+    }
+
+    /**
+     * A binding never requested allows any credential, as the tests verify
+     * without asking first.
+     *
+     * @param  \SineMacula\Laravel\Mfa\Proofs\ProofBinding  $binding
+     * @return bool
+     */
+    private function allowedByTheRequest(ProofBinding $binding): bool
+    {
+        $issued = $this->issued[self::key($binding)] ?? null;
+
+        return $issued === null || !$this->assertion instanceof PasskeyAssertion || in_array($this->assertion->credentialId, $issued, true);
+    }
+
+    /**
+     * @param  \SineMacula\Laravel\Mfa\Proofs\ProofBinding  $binding
+     * @return string
+     */
+    private static function key(ProofBinding $binding): string
+    {
+        return implode('|', $binding->toArray());
     }
 }

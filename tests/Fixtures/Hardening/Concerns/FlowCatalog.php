@@ -87,7 +87,8 @@ trait FlowCatalog
             'gateway verify wrong code', 'verify totp', 'verify totp wrong code', 'verify email',
             'verify email wrong code', 'verify recovery code', 'verify recovery code wrong',
             'verify passkey', 'verify passkey refused', 'verify pending session', 'send code',
-            'send code missing', 'request assertion', 'request assertion missing', 'enrollment start',
+            'send code missing', 'request assertion', 'request assertion missing', 'request passkey assertion',
+            'verify any passkey', 'verify unknown passkey', 'enrollment start',
             'enrollment start refused', 'enrollment confirm', 'enrollment confirm wrong code',
             'enrollment confirm bootstrap', 'enrollment resend', 'enrollment resend refused',
             'enrollment cancel', 'enrollment cancel refused', 'remove factor', 'remove last factor',
@@ -202,6 +203,9 @@ trait FlowCatalog
             'send code missing'          => $this->sendingACodeToNothing(...),
             'request assertion'          => $this->requestingAnAssertion(...),
             'request assertion missing'  => $this->requestingAnAssertionOfNothing(...),
+            'request passkey assertion'  => $this->requestingAnyPasskeysAssertion(...),
+            'verify any passkey'         => $this->verifyingAnyPasskey(...),
+            'verify unknown passkey'     => $this->verifyingAnUnknownPasskey(...),
         ];
     }
 
@@ -630,6 +634,54 @@ trait FlowCatalog
         $factor = $this->passkeyFactor($user);
 
         return static fn (): bool => Mfa::requestAssertion(Callers::current(), $factor->id)->hasStarted();
+    }
+
+    /**
+     * @return \Closure(): bool
+     */
+    private function requestingAnyPasskeysAssertion(): \Closure
+    {
+        $user = $this->signedInPerson();
+
+        $this->recordFirstFactor($user);
+        $this->enablePasskeys();
+        $this->passkeyFactor($user);
+
+        return static fn (): bool => Mfa::requestPasskeyAssertion(Callers::current())->hasStarted();
+    }
+
+    /**
+     * @return \Closure(): bool
+     */
+    private function verifyingAnyPasskey(): \Closure
+    {
+        $user = $this->signedInPerson();
+
+        $this->recordFirstFactor($user);
+        $this->enablePasskeys();
+        $this->passkeyFactor($user);
+
+        $submission = Submission::passkeyAssertion(['id' => self::CREDENTIAL]);
+
+        return static fn (): bool => Mfa::verify(Callers::current(), $submission)->isVerified();
+    }
+
+    /**
+     * An assertion from a credential the person does not hold.
+     *
+     * @return \Closure(): bool
+     */
+    private function verifyingAnUnknownPasskey(): \Closure
+    {
+        $user = $this->signedInPerson();
+
+        $this->recordFirstFactor($user);
+        $this->enablePasskeys();
+        $this->passkeyFactor($user);
+
+        $submission = Submission::passkeyAssertion(['id' => self::FOREIGN_CREDENTIAL]);
+
+        return static fn (): bool => !Mfa::verify(Callers::current(), $submission)->isVerified();
     }
 
     /**

@@ -32,10 +32,18 @@ through `Contracts\PasskeyGateway` (see `laravel-authentication`'s [Passkeys][au
   `FactorChangeGate` allowing `mfa.add_factor` when the identity has a confirmed factor, or
   `mfa.add_first_additional_factor` when it has none (by default, a fresh step-up, or the first factor proved again
   through the bound `Reauthenticator`: a first factor reauthentication of the current sign-in, under the current
-  verification generation, made in the last five minutes); on a pending session, only the bootstrap path (its
-  credential allows `mfa.confirm_bootstrap_enrollment`, the application allows bootstrap for `passkey`, and the identity
-  has no confirmed factor). Then the application's limits on confirmed factors enrolled through it apply, of the type
-  and in all.
+  verification generation, made in the last five minutes); on a pending session, only the bootstrap path (its credential
+  allows `mfa.confirm_bootstrap_enrollment`, the application allows bootstrap for `passkey`, and the identity has no
+  confirmed factor). Then the application's limits on confirmed factors enrolled through it apply, of the type and in
+  all. An identity locked out after failed attempts is refused (`locked`), as an enrolment's start is.
+- `authorizing($caller, $binding)` makes those checks before the authentication layer issues registration options, so no
+  ceremony starts that registering would refuse and leaves a credential on the authenticator with no factor. It resolves
+  the caller for `mfa.confirm_bootstrap_enrollment`, requires the binding to be its own enrolment binding, and under the
+  identity's factor state lock resolves the caller again and makes the guard, lockout and authority checks, changing no
+  factor, association or proof; taking the lock upserts the identity's state row as any locked check does. It answers
+  when the authority ends, so the options can expire no later, or `null` where registering would associate nothing. The
+  association check needs the credential, so it is made at registering only, and a pass is no promise: registering
+  checks everything again.
 - A credential already associated, with this identity or another, is refused (`credential_associated`): a registration
   is never idempotent. The association table's unique index on the credential's digest enforces it across identities.
 - The locks are taken in one order: the identity's state, then its factors, then the association. `removing()` first
@@ -58,16 +66,24 @@ through `Contracts\PasskeyGateway` (see `laravel-authentication`'s [Passkeys][au
   association is never returned or acted on: the unlocked `exists()` finds it, and it is answered `not_found`.
 - The default `LastFactorPolicy` (`Lifecycle\RequiredFactorPolicy`) counts a remaining passkey only while its
   association matches it, so an unusable passkey never lets the last usable factor go.
-- `Passkeys\PasskeyAssertions` holds the ceremony's checks for one factor at a time, allowing exactly its associated
-  credential, and only while the factor is a confirmed passkey of the caller's of an enabled type, not disabled, its
-  association matches, the gateway still lists the credential, and the combination policy accepts it after the session's
-  first factor. No ceremony starts with an empty or wider allowlist. `Mfa::requestAssertion()` starts one, and answers
-  with a `Passkeys\AssertionRequest`: the options, or the package's reason for refusing, nobody served being
-  `not_found`. A gateway's own exception propagates, and `PasskeyAssertions::options()` itself stays throwing. Verifying
-  is `Mfa::verify($caller, Submission::assertion(...))`, an attempt through `Attempts\AttemptService`, so a reason the
+- `Passkeys\PasskeyAssertions` holds the ceremony's checks for each factor, allowing its associated credential only
+  while the factor is a confirmed passkey of the caller's of an enabled type, not disabled, its association matches, the
+  gateway still lists the credential, and the combination policy accepts it after the session's first factor. No
+  ceremony starts with an empty allowlist, nor one wider than the factors that can take part. `Mfa::requestAssertion()`
+  starts one for a factor, and `Mfa::requestPasskeyAssertion()` one for every passkey of the caller's that can take
+  part, each passkey admitted as it would be alone; with none left it is refused with the reason they all share, or
+  `not_found`. Both hold an IP address slot and the identity's lock, resolve the caller again under it and admit the
+  factor as sending a code does, so a lockout refuses the request, and answer with a `Passkeys\AssertionRequest`: the
+  options, or the package's reason for refusing, nobody served being `not_found`. A gateway's own exception propagates,
+  and `PasskeyAssertions::options()` itself stays throwing. Verifying is
+  `Mfa::verify($caller, Submission::assertion(...))`, an attempt through `Attempts\AttemptService`, so a reason the
   gateway returns counts against the factor and the identity, and an assertion verified for another credential fails as
-  `invalid_code`. A gateway that cannot verify at all refuses with an `OperationRefusedException`, which counts nothing.
-  A pending session needs `mfa.verify`.
+  `invalid_code`. `Submission::passkeyAssertion(...)` takes the factor from the response's credential id, canonical and
+  matching any `rawId`, among the caller's associated passkeys, and verifies as that factor; a response naming none of
+  them fails as `invalid_code`, counted against the identity alone, with the identity's failure ceiling applying as it
+  does to a recovery code. The gateway keeps the allowlist it issued, so a credential the request did not allow fails
+  even when it is the factor's own. A gateway that cannot verify at all refuses with an `OperationRefusedException`,
+  which counts nothing. A pending session needs `mfa.verify`.
 - Starting an enrolment of the `passkey` type is refused as `not_accepted`: only the gate associates one.
 - Under the lock the gate resolves the caller again, so a sign-in that changed is refused (`not_found`). A confirmed
   factor ends a re-enrolment obligation; on the bootstrap path `BootstrapEnrollmentCompleted` is reported, and the proof
@@ -86,10 +102,10 @@ through `Contracts\PasskeyGateway` (see `laravel-authentication`'s [Passkeys][au
   the factor's summary with any recovery codes, which the caller reveals once it has committed. `PasskeyAssociated`,
   `FactorConfirmed` and, with codes, `RecoveryCodesGenerated` are dispatched on the commit.
 - To remove a passkey, it calls `removing()` in the transaction that deletes the credential; the factor goes with it.
-- To verify a passkey factor, `Mfa::requestAssertion()` asks `PasskeyAssertions` for the options of a ceremony, and
-  `Mfa::verify($caller, Submission::assertion(...))` hands the client's response back under the identity's lock and
-  makes a proof of what the returned assertion observed, with the challenge it answered when the gateway reports one.
-  Both hand the gateway the caller's `ClientContext`.
+- To verify a passkey factor, `Mfa::requestAssertion()`, or `Mfa::requestPasskeyAssertion()` for any passkey, asks
+  `PasskeyAssertions` for the options of a ceremony, and `Mfa::verify($caller, Submission::assertion(...))` hands the
+  client's response back under the identity's lock and makes a proof of what the returned assertion observed, with the
+  challenge it answered when the gateway reports one. Both hand the gateway the caller's `ClientContext`.
 
 ## Failure / Edge Cases
 
@@ -117,13 +133,18 @@ through `Contracts\PasskeyGateway` (see `laravel-authentication`'s [Passkeys][au
 - `tests/Feature/Passkeys/PasskeyChangeGateTest.php`: registrations, removals and sequences in the caller's own
   transactions, refused and allowed.
 - `tests/Unit/Passkeys/PasskeyAssertionsTest.php`, `tests/Unit/Passkeys/CredentialIdTest.php`.
+- `tests/Feature/Passkeys/AnyPasskeyAssertionTest.php`: one ceremony allowing every passkey that can take part, and
+  verifying as the one that answered.
 - `tests/Unit/Enrollment/EnrollmentAuthorityTest.php`, `tests/Unit/Lifecycle/RequiredFactorPolicyTest.php`.
 - `tests/Unit/Testing/Seams/PasskeyChangeGateContractTest.php`: the wiring kit an adapter proves itself with.
+- `tests/Unit/Testing/Seams/PasskeyGatewayContractTest.php`: the gateway kit, including the allowlist kept with the
+  challenge.
 
 ## Change Triggers
 
 - A change to what associates a passkey, what refuses it, or what its removal does.
 - A change to the credential id's form or how an association finds it.
+- A change to which passkeys a ceremony allows, or how a response is matched to the passkey that answered.
 
 [auth-passkeys]: https://github.com/sinemacula/laravel-authentication/blob/master/docs/design/passkeys.md
 [auth-passkey-factor-gate]: https://github.com/sinemacula/laravel-authentication/blob/master/src/Contracts/PasskeyFactorGate.php

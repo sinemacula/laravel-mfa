@@ -23,4 +23,8 @@ enum SubmissionKind: string
 
     // A passkey's response to an assertion request
     case ASSERTION = 'assertion';
+
+    // A response to an assertion request allowing any usable passkey, naming
+    // the factor by the credential that answered
+    case PASSKEY_ASSERTION = 'passkey_assertion';
 }

@@ -113,8 +113,10 @@ package's side of them in its [Further factors][auth-further-factors] guide.
   `Codes\SendResult`, and `verify()` an `Attempts\ChallengeOutcome`: passed, failed and counted, or refused and counted
   nowhere. `CodeSent` and the verification events are dispatched by the verification flow, whichever gateway is bound.
 - `PasskeyGateway` is bound to `Passkeys\UnavailablePasskeyGateway`: no passkey is registered, verifying is refused with
-  an `OperationRefusedException` that counts nothing, and starting a ceremony is a `LogicException`. The configuration
-  check refuses an application that enables `passkey` while it is bound (see [Passkeys](passkeys.md)).
+an `OperationRefusedException` that counts nothing, and starting a ceremony is a `LogicException`. A gateway keeps the
+allowlist it issued with the challenge, and an assertion from a credential outside it never verifies, whatever list
+verification is given. The configuration check refuses an application that enables `passkey` while it is bound (see
+[Passkeys](passkeys.md)).
 - `LastFactorPolicy` is bound to `Lifecycle\RequiredFactorPolicy`: while the bound `IdentityRequirement`, the active
   tenant's `TenantRequirement`, or any configured application set to `always`, requires a factor, the last factor some
   configured application accepts (confirmed, not disabled at the ceiling, of a type an application enables) may not be
@@ -178,11 +180,13 @@ they are where the package's rules hold on that layer's own paths:
 |-------------------------------------------------------|---------------------------------------------------------------------------------------|
 | `Attempts\ChallengeCounters::isUsable()`              | Before sending or checking an `mfa` challenge: is the factor usable, is it locked     |
 | `Attempts\ChallengeCounters::report()`                | With every outcome, in the transaction that consumes the challenge, never later       |
+| `Passkeys\PasskeyChangeGate::authorizing()`           | Before issuing registration options: would registering be allowed now, and until when |
 | `Passkeys\PasskeyChangeGate::registering()`           | Before storing a registered passkey: associates it as a factor where enabled          |
 | `Passkeys\PasskeyChangeGate::removing()`              | Before deleting a passkey: removes its factor under the removal rules                 |
 
-Both classes refuse with a `LogicException` outside a transaction, so their locks are held until the caller commits; the
-lock order is the identity's state, then its factors, then the caller's own challenge or credential. The caller
+Both classes refuse with a `LogicException` outside a transaction, so their locks are held until the caller commits,
+except `authorizing()`, which changes no factor and takes the lock in a transaction of its own when the caller has none;
+the lock order is the identity's state, then its factors, then the caller's own challenge or credential. The caller
 therefore calls the gate before it takes its session rows, which this repository cannot test for it. A refusal is an
 exception that rolls the caller's change back with it.
 
@@ -215,9 +219,9 @@ exception that rolls the caller's change back with it.
   bound factor route parameter serves a pending session allowing any action that names an existing factor (see [Factor
   Route Binding](factor-route-binding.md)).
 - A seam may throw an `OperationRefusedException`. It stays an exception on the two helpers that answer refusals as
-  values, `generateRecoveryCodes()` and `requestAssertion()`: only a refusal the package marks becomes the reason, so a
-  seam's is never read as the package deciding. The exception is the bound `FactorChangeGate`'s own refusal, which the
-  package marks as its own.
+values, `generateRecoveryCodes()`, `requestAssertion()` and `requestPasskeyAssertion()`: only a refusal the package
+marks becomes the reason, so a seam's is never read as the package deciding. The exception is the bound
+`FactorChangeGate`'s own refusal, which the package marks as its own.
 - `FreshnessGate::requirement()` answers what the gate holds a session to, so a removal can judge it on the proofs made
   without the factor; `null` refuses that removal while another factor remains. `FreshnessGate::freshUntil()` answers
   how long `isFresh()`'s answer lasts, or `null`, which refuses what depends on it. `PendingContext::$expiresAt` is the

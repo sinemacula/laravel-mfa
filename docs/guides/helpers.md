@@ -79,6 +79,7 @@ a pending session nothing, and "not read" takes no account of one.
 |--------------------------------------------------|----------------------|------------|----------------------|
 | `sendCode($caller, $factorId, $purpose)`         | `SendResult`         | The caller | `mfa.send_code`      |
 | `requestAssertion($caller, $factorId, $purpose)` | `AssertionRequest`   | The caller | `mfa.verify`         |
+| `requestPasskeyAssertion($caller, $purpose)`     | `AssertionRequest`   | The caller | `mfa.verify`         |
 | `verify($caller, $submission, $purpose)`         | `VerificationResult` | The caller | `mfa.verify`         |
 
 A recovery code goes through `Mfa::verify($caller, Submission::recoveryCode($code))`, on the one verification path and
@@ -157,13 +158,13 @@ Nobody served is `not_found`, as on `sendCode()` and `removeFactor()`. `cancelEn
 `Exceptions\OperationRefusedException` with `machine_identity` for a machine identity. `resetIdentity()` and
 `forgetIdentity()` are operator calls, and answer nothing.
 
-On `generateRecoveryCodes()` and `requestAssertion()`, an `Exceptions\OperationRefusedException` a seam of your own
-throws is not turned into a value: it is yours, and it propagates, with what the call did rolled back. A bound
-`Contracts\FactorChangeGate` refusing is not one of these: `generateRecoveryCodes()` answers it as its reason. The other
-helpers that answer with a value still report it as their reason: `sendCode()`, `verify()`, `startEnrollment()` and
-`confirmEnrollment()`, and `removeFactor()` from its checks, while a revoker or a session transition throwing one rolls
-the removal back and propagates (see [Lifecycle](lifecycle.md)). Any other failure propagates from all of them: a
-resolver's, a gateway's and a database's.
+On `generateRecoveryCodes()`, `requestAssertion()` and `requestPasskeyAssertion()`, an
+`Exceptions\OperationRefusedException` a seam of your own throws is not turned into a value: it is yours, and it
+propagates, with what the call did rolled back. A bound `Contracts\FactorChangeGate` refusing is not one of these:
+`generateRecoveryCodes()` answers it as its reason. The other helpers that answer with a value still report it as their
+reason: `sendCode()`, `verify()`, `startEnrollment()` and `confirmEnrollment()`, and `removeFactor()` from its checks,
+while a revoker or a session transition throwing one rolls the removal back and propagates (see
+[Lifecycle](lifecycle.md)). Any other failure propagates from all of them: a resolver's, a gateway's and a database's.
 
 ## Binding a factor to a route
 

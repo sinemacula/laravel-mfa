@@ -5,7 +5,9 @@ declare(strict_types = 1);
 namespace Tests\Unit\Passkeys;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\CoversClass;
 use SineMacula\Laravel\Mfa\Assurance\Channel;
 use SineMacula\Laravel\Mfa\Assurance\ObservedProperties;
@@ -31,12 +33,14 @@ use SineMacula\Laravel\Mfa\Passkeys\PasskeyAssertions;
 use SineMacula\Laravel\Mfa\Passkeys\PasskeyAssociations;
 use SineMacula\Laravel\Mfa\Proofs\Proof;
 use SineMacula\Laravel\Mfa\Proofs\ProofBinding;
+use SineMacula\Laravel\Mfa\Proofs\ProofOwner;
 use SineMacula\Laravel\Mfa\Requirements\Requirement;
 use SineMacula\Laravel\Mfa\Verification\ChallengeRequests;
 use SineMacula\Laravel\Mfa\Verification\Submission;
 use Tests\Fixtures\Assurance\RefusingCombinationPolicy;
 use Tests\Fixtures\Context\Callers;
 use Tests\Fixtures\Context\FixedPendingSessionResolver;
+use Tests\Fixtures\Hardening\LockMarkingSqliteGrammar;
 use Tests\Fixtures\Identities\NonEloquentIdentity;
 use Tests\Fixtures\Identities\TestUser;
 use Tests\Fixtures\Passkeys\Concerns\ArrangesPasskeys;
@@ -98,6 +102,64 @@ final class PasskeyAssertionsTest extends TestCase
         self::assertSame([[self::CREDENTIAL]], $this->gateway->requested);
         self::assertSame([self::APPLICATION], $this->gateway->listedFor);
         self::assertSame(self::SESSION, $request->options['session']);
+    }
+
+    /**
+     * The gateway is never asked for an empty allowlist.
+     *
+     * @return void
+     *
+     * @throws \Throwable
+     */
+    public function testNoCredentialsRequestNothing(): void
+    {
+        $owner   = ProofOwner::of($this->user);
+        $binding = new ProofBinding($owner->type, $owner->key, self::APPLICATION, self::SESSION, Purpose::STEP_UP);
+
+        try {
+            $this->assertions()->request($this->user, $binding, [], ClientContext::unknown());
+
+            self::fail('An empty allowlist must be refused.');
+        } catch (OperationRefusedException $exception) {
+            self::assertTrue($exception->byPackage);
+            self::assertSame(FailureReason::NOT_FOUND, $exception->reason);
+        }
+
+        self::assertSame([], $this->gateway->requested);
+        $options = $this->assertions()->request($this->user, $binding, [self::CREDENTIAL], ClientContext::unknown());
+
+        self::assertSame([self::CREDENTIAL], $options['allowCredentials']);
+    }
+
+    /**
+     * A route found before the identity's lock, so read without locking.
+     *
+     * @return void
+     *
+     * @throws \Throwable
+     */
+    public function testTheAnsweringFactorIsFoundWithoutALock(): void
+    {
+        $connection = DB::connection();
+
+        self::assertInstanceOf(Connection::class, $connection);
+
+        if ($connection->getDriverName() === 'sqlite') {
+            $connection->setQueryGrammar(new LockMarkingSqliteGrammar($connection));
+        }
+
+        $statements = [];
+
+        $connection->beforeExecuting(static function (string $query) use (&$statements): void {
+            $statements[] = $query;
+        });
+
+        self::assertSame($this->passkey->id, $this->assertions()->answeringFactor($this->user, ['id' => self::CREDENTIAL]));
+        self::assertNotSame([], $statements);
+
+        foreach ($statements as $statement) {
+            self::assertStringNotContainsStringIgnoringCase('for update', $statement);
+        }
     }
 
     /**
