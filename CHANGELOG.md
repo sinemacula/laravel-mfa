@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/sinemacula/laravel-mfa/compare/v0.4.0...v0.5.0) (2026-12-02)
+
+
+### Features
+
+* refuse an action a pending session does not allow as action_not_allowed ([#265](https://github.com/sinemacula/laravel-mfa/issues/265)) ([654a3bd](https://github.com/sinemacula/laravel-mfa/commit/654a3bd4547d5c3c960c91d49241060d699446dd))
+
 ## [0.4.0](https://github.com/sinemacula/laravel-mfa/compare/v0.3.0...v0.4.0) (2026-12-02)
 
 
