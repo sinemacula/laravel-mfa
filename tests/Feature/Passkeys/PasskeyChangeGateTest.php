@@ -15,6 +15,7 @@ use SineMacula\Laravel\Mfa\Assurance\Channel;
 use SineMacula\Laravel\Mfa\Assurance\ObservedProperties;
 use SineMacula\Laravel\Mfa\Context\CallerContext;
 use SineMacula\Laravel\Mfa\Context\PendingContext;
+use SineMacula\Laravel\Mfa\Contracts\ActiveStateResolver;
 use SineMacula\Laravel\Mfa\Contracts\FreshnessGate;
 use SineMacula\Laravel\Mfa\Contracts\IdentityRequirement;
 use SineMacula\Laravel\Mfa\Contracts\PendingCompletion;
@@ -68,6 +69,7 @@ use SineMacula\Laravel\Mfa\Verification\ProofAcceptance;
 use SineMacula\Laravel\Mfa\Verification\Submission;
 use Tests\Fixtures\Context\Callers;
 use Tests\Fixtures\Context\FixedPendingSessionResolver;
+use Tests\Fixtures\Context\InvertedActiveState;
 use Tests\Fixtures\Exceptions\MidRotationFailureException;
 use Tests\Fixtures\Factors\UnwrittenFactor;
 use Tests\Fixtures\Identities\NonEloquentIdentity;
@@ -281,6 +283,129 @@ final class PasskeyChangeGateTest extends TestCase
         $user = $this->signedInPerson();
 
         self::assertSame(FailureReason::NOT_FRESH, $this->refusal(fn () => $this->registrar()->register($user, self::APPLICATION, $this->registration($user))));
+    }
+
+    /**
+     * Before a ceremony starts, as registering would check it, writing nothing
+     * and answering when the reauthentication's authority ends.
+     *
+     * @return void
+     *
+     * @throws \Throwable
+     */
+    public function testAuthorizingAnswersWhenTheAuthorityEnds(): void
+    {
+        CarbonImmutable::setTestNow('2026-12-01 12:00:00');
+
+        $this->enablePasskeys();
+        $this->reauthenticate(60);
+
+        $user     = $this->signedInPerson();
+        $deadline = $this->gate()->authorizing(Callers::current(), $this->bindingOf($user, Purpose::ENROLLMENT));
+
+        self::assertEquals(CarbonImmutable::now()->addSeconds(ConfiguredFactorChangeGate::REAUTHENTICATION_MAX_AGE - 60), $deadline);
+        self::assertSame(0, Factor::query()->count());
+        self::assertSame(0, PasskeyAssociation::query()->count());
+        self::assertNotNull($this->registrar()->register($user, self::APPLICATION, $this->registration($user)));
+    }
+
+    /**
+     * Each refusal registering would make, for the same reason.
+     *
+     * @return void
+     *
+     * @throws \Throwable
+     */
+    public function testAuthorizingRefusesWhatRegisteringWould(): void
+    {
+        $this->enablePasskeys();
+        $this->reauthenticate(ConfiguredFactorChangeGate::REAUTHENTICATION_MAX_AGE + 1);
+
+        $user    = $this->signedInPerson();
+        $binding = $this->bindingOf($user, Purpose::ENROLLMENT);
+
+        self::assertSame(FailureReason::NOT_FRESH, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $binding)));
+        $another = $this->bindingOf($user, Purpose::ENROLLMENT, 'another');
+
+        self::assertSame(FailureReason::NOT_FOUND, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $another)));
+        self::assertSame(FailureReason::NOT_FOUND, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $this->bindingOf($user, Purpose::STEP_UP))));
+
+        $this->reauthenticate();
+        $this->container()->instance(ActiveStateResolver::class, new InvertedActiveState);
+
+        self::assertSame(FailureReason::IDENTITY_INACTIVE, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $binding)));
+    }
+
+    /**
+     * A sign-in replaced between the first look and the lock authorises
+     * nothing.
+     *
+     * @return void
+     *
+     * @throws \Throwable
+     */
+    public function testAuthorizingRefusesASignInChangedBeforeTheLock(): void
+    {
+        $this->enablePasskeys();
+
+        $user = $this->signedInPerson();
+
+        $this->reauthenticate();
+        $this->container()->instance(ProofStore::class, new InterruptingProofStore($this->container()->make(ProofStore::class), 1, 'sign-in-b'));
+
+        self::assertSame(FailureReason::NOT_FOUND, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $this->bindingOf($user, Purpose::ENROLLMENT))));
+    }
+
+    /**
+     * As an enrolment's start is, both before the ceremony and at registering.
+     *
+     * @return void
+     *
+     * @throws \Throwable
+     */
+    public function testALockedOutIdentityRegistersNoPasskey(): void
+    {
+        $this->enablePasskeys();
+        $this->reauthenticate();
+
+        $user  = $this->signedInPerson();
+        $owner = ProofOwner::of($user);
+
+        $until = CarbonImmutable::now()->addMinutes(5);
+
+        IdentityState::query()->updateOrCreate(['authenticatable_type' => $owner->type, 'authenticatable_id' => $owner->key], ['locked_until' => $until]);
+
+        self::assertSame(FailureReason::LOCKED, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $this->bindingOf($user, Purpose::ENROLLMENT))));
+        self::assertSame(FailureReason::LOCKED, $this->refusal(fn () => $this->registrar()->register($user, self::APPLICATION, $this->registration($user))));
+        self::assertSame(0, Factor::query()->count());
+    }
+
+    /**
+     * Where registering would associate nothing, or with nobody served.
+     *
+     * @return void
+     *
+     * @throws \Throwable
+     */
+    public function testAuthorizingAnswersNothingForASignInPasskeyOnly(): void
+    {
+        $this->enablePasskeys(['types' => ['totp']]);
+        $this->reauthenticate();
+
+        $user    = $this->signedInPerson();
+        $binding = $this->bindingOf($user, Purpose::ENROLLMENT);
+
+        self::assertNull($this->gate()->authorizing(Callers::current(), $binding));
+
+        $this->enablePasskeys();
+
+        self::assertNotNull($this->gate()->authorizing(Callers::current(), $binding));
+
+        $this->pending($user, [PendingAction::LIST_FACTORS]);
+
+        $pending = $this->bindingOf($user, Purpose::ENROLLMENT, 'pending-1');
+
+        self::assertSame(FailureReason::NOT_FOUND, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $pending)));
     }
 
     /**

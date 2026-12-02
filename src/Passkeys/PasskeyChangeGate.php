@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use SineMacula\Laravel\Mfa\Applications\ApplicationSettings;
 use SineMacula\Laravel\Mfa\Assurance\Channel;
+use SineMacula\Laravel\Mfa\Attempts\AttemptService;
 use SineMacula\Laravel\Mfa\Attempts\LockedFactors;
 use SineMacula\Laravel\Mfa\Context\Caller;
 use SineMacula\Laravel\Mfa\Context\CallerContext;
@@ -93,6 +94,48 @@ final readonly class PasskeyChangeGate
     ) {}
 
     /**
+     * Whether the caller may register a passkey factor on the binding now, so
+     * no ceremony starts that registering would refuse: when the authority to
+     * do so ends, or `null` where registering would associate nothing. Checked
+     * under the identity's lock as registering is, writing nothing; a pass is
+     * no promise, as registering checks again.
+     *
+     * @param  \SineMacula\Laravel\Mfa\Context\CallerContext  $caller
+     * @param  \SineMacula\Laravel\Mfa\Proofs\ProofBinding  $binding
+     * @return ?\Carbon\CarbonImmutable
+     *
+     * @throws \Illuminate\Contracts\Container\BindingResolutionException
+     * @throws \InvalidArgumentException
+     * @throws \SineMacula\Laravel\Mfa\Exceptions\OperationRefusedException
+     * @throws \Throwable
+     */
+    public function authorizing(CallerContext $caller, ProofBinding $binding): ?CarbonImmutable
+    {
+        if ($this->factorIdentity($caller) === null) {
+            return null;
+        }
+
+        $served = $this->caller($caller, PendingAction::CONFIRM_BOOTSTRAP_ENROLLMENT);
+
+        $this->assertBinding($served, $binding);
+
+        return FactorStateTransaction::forIdentity(
+            $served->identity,
+            $this->factorModel(),
+            function (Collection $factors) use ($served, $binding): CarbonImmutable {
+
+                $current = $this->callers->still($served, PendingAction::CONFIRM_BOOTSTRAP_ENROLLMENT, $binding)
+                    ?? throw new OperationRefusedException(FailureReason::NOT_FOUND, 'The sign-in the registration would be made on is no longer the caller\'s.');
+
+                $this->container->make(OperationGuard::class)->identity($current->identity);
+                $this->assertNotLockedOut($current->identity);
+
+                return $this->container->make(EnrollmentAuthority::class)->authorize($current, $binding->application, PasskeyAssertions::TYPE, $factors)->deadline;
+            },
+        );
+    }
+
+    /**
      * Associate the passkey as a factor before the caller stores it. Null when
      * the application does not enable passkeys or the identity is not a person,
      * so it is a sign-in passkey only.
@@ -110,10 +153,10 @@ final readonly class PasskeyChangeGate
     {
         OpenTransaction::assertOpen(self::NO_TRANSACTION);
 
-        $identity    = $caller->identity;
+        $identity    = $this->factorIdentity($caller);
         $application = $caller->application;
 
-        if ($identity === null || !$this->settings($application)->enables(PasskeyAssertions::TYPE) || !$this->container->make(SubjectTypeResolver::class)->isPerson($identity)) {
+        if ($identity === null) {
             return null;
         }
 
@@ -197,6 +240,7 @@ final readonly class PasskeyChangeGate
         $identity = $caller->identity;
 
         $this->container->make(OperationGuard::class)->identity($identity);
+        $this->assertNotLockedOut($identity);
 
         // Unlocked: the unique index catches a concurrent registration.
         OperationRefusedException::unless(
@@ -332,15 +376,70 @@ final readonly class PasskeyChangeGate
      */
     private function assertRegistration(Caller $caller, PasskeyRegistration $registration): void
     {
-        $binding = $this->callers->binding($caller, Purpose::ENROLLMENT);
+        $this->assertBinding($caller, $registration->binding);
 
+        OperationRefusedException::unless($registration->properties->userPresence === true, FailureReason::INVALID_CODE, 'The registration observed no user presence.');
+    }
+
+    /**
+     * The caller's own enrolment binding, on its current sign-in or pending
+     * session.
+     *
+     * @param  \SineMacula\Laravel\Mfa\Context\Caller  $caller
+     * @param  \SineMacula\Laravel\Mfa\Proofs\ProofBinding  $binding
+     * @return void
+     *
+     * @throws \Illuminate\Contracts\Container\BindingResolutionException
+     * @throws \InvalidArgumentException
+     * @throws \SineMacula\Laravel\Mfa\Exceptions\OperationRefusedException
+     */
+    private function assertBinding(Caller $caller, ProofBinding $binding): void
+    {
         OperationRefusedException::unless(
-            $binding?->toArray() === $registration->binding->toArray(),
+            $this->callers->binding($caller, Purpose::ENROLLMENT)?->toArray() === $binding->toArray(),
             FailureReason::NOT_FOUND,
             'The registration is bound to another identity, application or session.',
         );
+    }
 
-        OperationRefusedException::unless($registration->properties->userPresence === true, FailureReason::INVALID_CODE, 'The registration observed no user presence.');
+    /**
+     * Refused while the identity is locked out, as an enrolment's start is.
+     *
+     * @param  \SineMacula\Laravel\Mfa\Contracts\MultiFactorAuthenticatable  $identity
+     * @return void
+     *
+     * @throws \Illuminate\Contracts\Container\BindingResolutionException
+     * @throws \InvalidArgumentException
+     * @throws \SineMacula\Laravel\Mfa\Exceptions\OperationRefusedException
+     * @throws \SineMacula\Laravel\Mfa\Exceptions\UnsupportedIdentifierException
+     */
+    private function assertNotLockedOut(MultiFactorAuthenticatable $identity): void
+    {
+        $lockout = $this->container->make(AttemptService::class)->lockedOut($identity, null);
+
+        if ($lockout !== null) {
+            throw new OperationRefusedException(FailureReason::LOCKED, $lockout->detail());
+        }
+    }
+
+    /**
+     * The identity a passkey it registers becomes a factor of, or `null` when
+     * it would be a sign-in passkey only.
+     *
+     * @param  \SineMacula\Laravel\Mfa\Context\CallerContext  $caller
+     * @return ?\SineMacula\Laravel\Mfa\Contracts\MultiFactorAuthenticatable
+     *
+     * @throws \Illuminate\Contracts\Container\BindingResolutionException
+     */
+    private function factorIdentity(CallerContext $caller): ?MultiFactorAuthenticatable
+    {
+        $identity = $caller->identity;
+
+        return $identity !== null
+            && $this->settings($caller->application)->enables(PasskeyAssertions::TYPE)
+            && $this->container->make(SubjectTypeResolver::class)->isPerson($identity)
+                ? $identity
+                : null;
     }
 
     /**
