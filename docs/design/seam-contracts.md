@@ -185,7 +185,7 @@ they are where the package's rules hold on that layer's own paths:
 | `Passkeys\PasskeyChangeGate::removing()`              | Before deleting a passkey: removes its factor under the removal rules                 |
 
 Both classes refuse with a `LogicException` outside a transaction, so their locks are held until the caller commits,
-except `authorizing()`, which writes nothing and takes the lock in a transaction of its own when the caller has none;
+except `authorizing()`, which changes no factor and takes the lock in a transaction of its own when the caller has none;
 the lock order is the identity's state, then its factors, then the caller's own challenge or credential. The caller
 therefore calls the gate before it takes its session rows, which this repository cannot test for it. A refusal is an
 exception that rolls the caller's change back with it.

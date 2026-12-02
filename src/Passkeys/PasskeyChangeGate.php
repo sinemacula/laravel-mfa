@@ -97,8 +97,8 @@ final readonly class PasskeyChangeGate
      * Whether the caller may register a passkey factor on the binding now, so
      * no ceremony starts that registering would refuse: when the authority to
      * do so ends, or `null` where registering would associate nothing. Checked
-     * under the identity's lock as registering is, writing nothing; a pass is
-     * no promise, as registering checks again.
+     * under the identity's lock as registering is, changing no factor; a pass
+     * is no promise, as registering checks again.
      *
      * @param  \SineMacula\Laravel\Mfa\Context\CallerContext  $caller
      * @param  \SineMacula\Laravel\Mfa\Proofs\ProofBinding  $binding

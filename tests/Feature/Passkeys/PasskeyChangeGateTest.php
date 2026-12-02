@@ -286,8 +286,8 @@ final class PasskeyChangeGateTest extends TestCase
     }
 
     /**
-     * Before a ceremony starts, as registering would check it, writing nothing
-     * and answering when the reauthentication's authority ends.
+     * Before a ceremony starts, as registering would check it, changing no
+     * factor and answering when the reauthentication's authority ends.
      *
      * @return void
      *

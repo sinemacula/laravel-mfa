@@ -427,7 +427,7 @@ same checks an enrolment needs: the bound `Contracts\FactorChangeGate` allowing 
 default, a fresh step-up, or the first factor proved again), or the bootstrap path on a pending session that allows
 `mfa.confirm_bootstrap_enrollment`; then the application's limits. An identity locked out after failed attempts is
 refused `locked`, as an enrolment's start is. Before issuing registration options, call `authorizing($caller, $binding)`
-with the enrolment binding the options will carry: it makes the same checks, writing nothing, and returns when the
+with the enrolment binding the options will carry: it makes the same checks, changing no factor, and returns when the
 authority ends, so cap the options' timeout there, or `null` where registering would associate nothing. Registering
 checks again, so a pass is no promise. `registering()` returns `null` when the application does not enable the type, and
 recovery codes with the identity's first additional factor. On a pending session its proof then goes to the bound
