@@ -58,23 +58,7 @@ trait PasskeyGatewayTests
      */
     public function testPasskeyGatewayNeverVerifiesACredentialTheRequestDidNotAllow(): void
     {
-        $credentials = $this->passkeyCredentialsToAssert();
-
-        if ($credentials === null) {
-            PasskeyGatewayContract::assertListsNoPasskeys($this->passkeyGateway(), $this->passkeyIdentity(), $this->passkeyBinding()->application);
-
-            return;
-        }
-
-        PasskeyGatewayContract::assertACredentialTheRequestDidNotAllowNeverVerifies(
-            $this->passkeyGateway(),
-            $this->passkeyIdentity(),
-            $this->passkeyBinding(),
-            $credentials['requested'],
-            $credentials['other'],
-            $credentials['respond'],
-            $this->passkeyClient(),
-        );
+        $this->checkPasskeyCredentials(PasskeyGatewayContract::assertACredentialTheRequestDidNotAllowNeverVerifies(...));
     }
 
     /**
@@ -90,23 +74,7 @@ trait PasskeyGatewayTests
      */
     public function testPasskeyGatewayNamesTheCredentialAResponseIsFrom(): void
     {
-        $credentials = $this->passkeyCredentialsToAssert();
-
-        if ($credentials === null) {
-            PasskeyGatewayContract::assertListsNoPasskeys($this->passkeyGateway(), $this->passkeyIdentity(), $this->passkeyBinding()->application);
-
-            return;
-        }
-
-        PasskeyGatewayContract::assertAResponseNamesItsCredentialWithoutEndingTheCeremony(
-            $this->passkeyGateway(),
-            $this->passkeyIdentity(),
-            $this->passkeyBinding(),
-            $credentials['requested'],
-            $credentials['other'],
-            $credentials['respond'],
-            $this->passkeyClient(),
-        );
+        $this->checkPasskeyCredentials(PasskeyGatewayContract::assertAResponseNamesItsCredentialWithoutEndingTheCeremony(...));
     }
 
     /**
@@ -144,4 +112,32 @@ trait PasskeyGatewayTests
      * @return ?array{requested: string, other: string, respond: \Closure(string, array<string, mixed>): array<string, mixed>}
      */
     abstract protected function passkeyCredentialsToAssert(): ?array;
+
+    /**
+     * Runs the check over the credentials to assert, or with none confirms the
+     * gateway lists no passkeys.
+     *
+     * @param  \Closure  $check
+     * @return void
+     */
+    private function checkPasskeyCredentials(\Closure $check): void
+    {
+        $credentials = $this->passkeyCredentialsToAssert();
+
+        if ($credentials === null) {
+            PasskeyGatewayContract::assertListsNoPasskeys($this->passkeyGateway(), $this->passkeyIdentity(), $this->passkeyBinding()->application);
+
+            return;
+        }
+
+        $check(
+            $this->passkeyGateway(),
+            $this->passkeyIdentity(),
+            $this->passkeyBinding(),
+            $credentials['requested'],
+            $credentials['other'],
+            $credentials['respond'],
+            $this->passkeyClient(),
+        );
+    }
 }
