@@ -7,12 +7,15 @@ namespace Tests\Unit\Verification;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use PHPUnit\Framework\Attributes\CoversClass;
+use SineMacula\Laravel\Mfa\Assurance\Authenticator;
+use SineMacula\Laravel\Mfa\Assurance\Channel;
 use SineMacula\Laravel\Mfa\Assurance\Evaluation;
 use SineMacula\Laravel\Mfa\Context\Caller;
 use SineMacula\Laravel\Mfa\Context\PendingContext;
 use SineMacula\Laravel\Mfa\Contracts\ProofStore;
 use SineMacula\Laravel\Mfa\Contracts\RequirementCheck;
 use SineMacula\Laravel\Mfa\Enums\AssuranceLevel;
+use SineMacula\Laravel\Mfa\Enums\ChannelKind;
 use SineMacula\Laravel\Mfa\Enums\PendingAction;
 use SineMacula\Laravel\Mfa\Exceptions\OperationRefusedException;
 use SineMacula\Laravel\Mfa\Proofs\Proof;
@@ -161,6 +164,102 @@ final class ProofAcceptanceTest extends TestCase
     }
 
     /**
+     * The proof's own values, then the driver's, each once and without `mfa`.
+     *
+     * @return void
+     *
+     * @throws \Illuminate\Contracts\Container\BindingResolutionException
+     */
+    public function testTheAmrIsTheProofsAndTheDriversWithoutMfa(): void
+    {
+        $proof = $this->proofs->passkeyFactor(true);
+        $own   = Authenticator::of($proof)->amr;
+
+        self::assertGreaterThan(1, count($own));
+
+        $result = $this->container()->make(ProofAcceptance::class)->evaluate($this->pendingCaller($this->proofs->password()), $proof, ['mfa', $own[0], 'otp'], 'passkey');
+
+        self::assertSame([...$own, 'otp'], $result->amr);
+    }
+
+    /**
+     * Handed to the step-up and judged with every proof the session holds.
+     *
+     * @return void
+     *
+     * @throws \Illuminate\Contracts\Container\BindingResolutionException
+     */
+    public function testAnEnrolmentAcceptedAfterTheFirstFactorStepsTheSessionUp(): void
+    {
+        $active = SignInProofs::of($this->user);
+        $held   = [$active->password(60), $active->totp(30)];
+        $proof  = $active->email();
+
+        $this->activeSessionHolding(...$held);
+
+        $proofs = $this->container()->make(ProofAcceptance::class)->enrolled(new Caller($this->user, null, SignInProofs::APPLICATION), $proof, [], 'email');
+
+        self::assertSame(self::arrays([...$held, $proof]), self::arrays($proofs));
+        self::assertSame(self::arrays([...$held, $proof]), $this->stored());
+    }
+
+    /**
+     * Neither handed over nor judged, while the session's own proofs are.
+     *
+     * @return void
+     *
+     * @throws \Illuminate\Contracts\Container\BindingResolutionException
+     */
+    public function testAnEnrolmentTheFirstFactorDoesNotAcceptProvesNothing(): void
+    {
+        $active = SignInProofs::of($this->user);
+        $held   = [$active->firstFactorOn(new Channel(ChannelKind::EMAIL, 'person@example.com'), 60), $active->totp(30)];
+
+        $this->activeSessionHolding(...$held);
+
+        $proofs = $this->container()->make(ProofAcceptance::class)->enrolled(new Caller($this->user, null, SignInProofs::APPLICATION), $active->email(), [], 'email');
+
+        self::assertSame(self::arrays($held), self::arrays($proofs));
+        self::assertSame(self::arrays($held), $this->stored());
+    }
+
+    /**
+     * @param  \SineMacula\Laravel\Mfa\Proofs\Proof  ...$proofs
+     * @return void
+     *
+     * @throws \Illuminate\Contracts\Container\BindingResolutionException
+     */
+    private function activeSessionHolding(Proof ...$proofs): void
+    {
+        $store = $this->container()->make(ProofStore::class);
+
+        $store->begin($this->user, SignInProofs::APPLICATION, SignInProofs::SESSION);
+
+        foreach ($proofs as $proof) {
+            $store->record($this->user, $proof);
+        }
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     *
+     * @throws \Illuminate\Contracts\Container\BindingResolutionException
+     */
+    private function stored(): array
+    {
+        return self::arrays($this->container()->make(ProofStore::class)->proofs($this->user, SignInProofs::APPLICATION, SignInProofs::SESSION));
+    }
+
+    /**
+     * @param  list<\SineMacula\Laravel\Mfa\Proofs\Proof>  $proofs
+     * @return list<array<string, mixed>>
+     */
+    private static function arrays(array $proofs): array
+    {
+        return array_map(static fn (Proof $proof): array => $proof->toArray(), $proofs);
+    }
+
+    /**
      * In a pending session begun with the first factor and holding the other
      * proofs.
      *
@@ -170,6 +269,16 @@ final class ProofAcceptanceTest extends TestCase
      * @return \SineMacula\Laravel\Mfa\Verification\VerificationResult
      */
     private function accept(Proof $firstFactor, Proof $proof, Proof ...$held): VerificationResult
+    {
+        return $this->container()->make(ProofAcceptance::class)->evaluate($this->pendingCaller($firstFactor, ...$held), $proof, [], 'test');
+    }
+
+    /**
+     * @param  \SineMacula\Laravel\Mfa\Proofs\Proof  $firstFactor
+     * @param  \SineMacula\Laravel\Mfa\Proofs\Proof  ...$held
+     * @return \SineMacula\Laravel\Mfa\Context\Caller
+     */
+    private function pendingCaller(Proof $firstFactor, Proof ...$held): Caller
     {
         $pending = new PendingContext(
             identity   : $this->user,
@@ -182,6 +291,6 @@ final class ProofAcceptanceTest extends TestCase
             proofs     : array_values($held),
         );
 
-        return $this->container()->make(ProofAcceptance::class)->evaluate(new Caller($this->user, $pending, $pending->application), $proof, [], 'test');
+        return new Caller($this->user, $pending, $pending->application);
     }
 }

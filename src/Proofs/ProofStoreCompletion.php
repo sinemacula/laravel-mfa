@@ -71,8 +71,8 @@ final readonly class ProofStoreCompletion implements PendingCompletion, StepUp
     }
 
     /**
-     * A step-up or sign-in proof bound to the active sign-in of the person the
-     * request serves.
+     * A step-up, sign-in or enrolment proof bound to the active sign-in of the
+     * person the request serves.
      *
      * @param  \SineMacula\Laravel\Mfa\Context\CallerContext  $caller
      * @param  \SineMacula\Laravel\Mfa\Verification\VerificationResult  $result
@@ -92,7 +92,7 @@ final readonly class ProofStoreCompletion implements PendingCompletion, StepUp
         OperationRefusedException::unless(
             $identity       !== null
                 && $session !== null
-                && in_array($proof->binding->purpose, [Purpose::STEP_UP, Purpose::SIGN_IN], true)
+                && in_array($proof->binding->purpose, [Purpose::STEP_UP, Purpose::SIGN_IN, Purpose::ENROLLMENT], true)
                 && ProofOwner::of($identity)->ownsSignIn($proof->binding, $caller->application, $session),
             FailureReason::NOT_ACCEPTED,
             'The proof is not one the caller\'s active session can take.',

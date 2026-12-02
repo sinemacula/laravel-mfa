@@ -434,15 +434,16 @@ refused `not_fresh`: the person steps up again first, or on a pending session si
 so a pass is no promise. `registering()` returns `null` when the application does not enable the type, and recovery
 codes with the identity's first additional factor. On a pending session its proof then goes to the bound
 `PendingCompletion`, and `verification` on the result holds what came back, whose refusal rolls your registration back;
-reveal it only once your transaction has committed. On an active session the requirement is evaluated again, the
-registration goes to the bound `SessionTransition`, and `completion()` on the result holds what came back, whose refusal
-rolls it back too. `removing()` makes the checks of every removal: a sign-in the proof store knows of and that has not
-changed under the lock, an active identity, the factor change gate allowing the removal (by default, a fresh step-up
-made with another factor where the identity has one), and the last factor policy. It then tells the bound
-`SessionRevoker` of the removal, which stops the identity's other sessions counting, and returns what the revoker
-returned for your layer, such as the pending session's new credential when it judged the session itself, or else what
-the bound `SessionTransition` returned. A refusal throws an `OperationRefusedException`; let it roll back your own
-change, since catching it and committing breaks the gate.
+reveal it only once your transaction has committed. On an active session its proof goes to the bound `StepUp` when the
+session's first factor accepts it, the requirement is evaluated again with it, the registration goes to the bound
+`SessionTransition`, and `completion()` on the result holds what the transition returned; a refusal from either rolls it
+back too. `removing()` makes the checks of every removal: a sign-in the proof store knows of and that has not changed
+under the lock, an active identity, the factor change gate allowing the removal (by default, a fresh step-up made with
+another factor where the identity has one), and the last factor policy. It then tells the bound `SessionRevoker` of the
+removal, which stops the identity's other sessions counting, and returns what the revoker returned for your layer, such
+as the pending session's new credential when it judged the session itself, or else what the bound `SessionTransition`
+returned. A refusal throws an `OperationRefusedException`; let it roll back your own change, since catching it and
+committing breaks the gate.
 
 `Testing\Seams\Concerns\PasskeyChangeGateTests` proves the wiring: a registration the gate refuses keeps no credential
 and associates nothing, through `registerPasskey()` and `isPasskeyStored()`; and your adapter's own calls into the gate

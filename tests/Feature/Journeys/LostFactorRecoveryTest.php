@@ -142,8 +142,8 @@ final class LostFactorRecoveryTest extends TestCase
     }
 
     /**
-     * Signs in, enrols TOTP with its recovery codes, is refused with the TOTP
-     * offered, then signs in with the first code.
+     * Signs in, enrols TOTP with its recovery codes, signs in again, is refused
+     * with the TOTP offered, then signs in with the first code.
      *
      * @return array{\SineMacula\Laravel\Mfa\Models\Factor, list<string>}
      *
@@ -163,6 +163,11 @@ final class LostFactorRecoveryTest extends TestCase
         $factor       = Factor::query()->whereKey($start->factor?->id)->sole();
 
         self::assertCount(10, $codes);
+
+        $this->get(self::GATED)->assertOk();
+
+        Auth::logout();
+        Auth::login($user);
 
         $refusal = $this->get(self::GATED)->exception;
 

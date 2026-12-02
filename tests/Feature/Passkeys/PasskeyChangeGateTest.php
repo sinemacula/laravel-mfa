@@ -1293,13 +1293,14 @@ final class PasskeyChangeGateTest extends TestCase
     }
 
     /**
-     * Evaluated as any other first factor.
+     * Where registering makes verification required, the registration's own
+     * proof meets it, and is recorded for the session.
      *
      * @return void
      *
      * @throws \Throwable
      */
-    public function testAnActiveFirstPasskeyLeavingTheSessionShortGoesToTheTransition(): void
+    public function testAnActiveFirstPasskeyMeetsTheRequirementItMakes(): void
     {
         $this->enablePasskeys(['requirement' => 'enrolled']);
 
@@ -1317,7 +1318,17 @@ final class PasskeyChangeGateTest extends TestCase
         self::assertNotNull($result);
         self::assertNull($result->verification);
         self::assertSame($completion, $result->completion());
-        self::assertCount(1, $transition->shortfalls());
+        self::assertSame([], $transition->shortfalls());
+
+        $session = (string) $this->container()->make(ProofStore::class)->currentSession($user, self::APPLICATION);
+        $proofs  = array_values(array_filter(
+            $this->container()->make(ProofStore::class)->proofs($user, self::APPLICATION, $session),
+            static fn (Proof $proof): bool => $proof->kind === ProofKind::ADDITIONAL_FACTOR,
+        ));
+
+        self::assertCount(1, $proofs);
+        self::assertSame(Purpose::ENROLLMENT, $proofs[0]->binding->purpose);
+        self::assertSame($result->factor->id, $proofs[0]->reference);
 
         $change = $transition->changes[0];
 

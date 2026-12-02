@@ -122,7 +122,7 @@ final class MultiApplicationJourneyTest extends TestCase
     }
 
     /**
-     * Signed in to both, having enrolled TOTP through `web`.
+     * Signed in afresh to both, having enrolled TOTP through `web`.
      *
      * @return \SineMacula\Laravel\Mfa\Models\Factor
      *
@@ -140,6 +140,8 @@ final class MultiApplicationJourneyTest extends TestCase
 
         self::assertTrue(Mfa::confirmEnrollment(Callers::current(self::APPLICATION), $this->grantOf($start), $this->appCode($start))->isConfirmed());
 
+        Auth::guard(self::APPLICATION)->logout();
+        Auth::guard(self::APPLICATION)->login($user);
         Auth::guard(self::ADMIN)->login($user);
 
         $factor = $this->pendingFactorOf($start);

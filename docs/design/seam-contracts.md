@@ -158,7 +158,7 @@ verification is given. The configuration check refuses an application that enabl
 | `PendingSessionResolver` | The request's pending session, as a `PendingContext`, or none                | [Its validated pending credential][auth-pending]                     |
 | `FirstFactorResolver`    | The first factor's proof on the session, or none when unknown or untrusted   | [The session's first-factor proof][auth-proofs]                      |
 | `PendingCompletion`      | Receives a successful verification on a pending session                      | [Satisfying the pending session][auth-pending]                       |
-| `StepUp`                 | Receives a successful verification on an active session                      | [Its step-up][auth-proofs]                                           |
+| `StepUp`                 | Receives a successful verification or enrolment on an active session         | [Its step-up][auth-proofs]                                           |
 | `ChallengeGateway`       | Sends and checks a delivered factor's codes as bound challenges              | [Its `mfa` challenges][auth-codes]                                   |
 | `PasskeyGateway`         | Lists passkeys, and requests and verifies assertions for allowed ones        | [Its WebAuthn credentials and ceremonies][auth-passkeys]             |
 | `SessionRevoker`         | Ends the identity's other sessions, or all of them, inside a factor change   | [Logging out everywhere, optionally but the current][auth-lifecycle] |

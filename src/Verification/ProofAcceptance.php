@@ -7,6 +7,7 @@ namespace SineMacula\Laravel\Mfa\Verification;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Container\Container;
 use SineMacula\Laravel\Mfa\Assurance\Authenticator;
+use SineMacula\Laravel\Mfa\Assurance\Evaluation;
 use SineMacula\Laravel\Mfa\Context\Caller;
 use SineMacula\Laravel\Mfa\Context\PendingContext;
 use SineMacula\Laravel\Mfa\Context\SessionFirstFactor;
@@ -56,14 +57,8 @@ final readonly class ProofAcceptance
      */
     public function evaluate(Caller $caller, Proof $proof, array $driverAmr, string $type): VerificationResult
     {
-        $requirements = $this->container->make(RequirementCheck::class);
-        $binding      = $proof->binding;
-        $pending      = $caller->pending;
-        $proofs       = $pending === null
-            ? $this->container->make(SessionFirstFactor::class)->proofsOf($caller->identity, $binding->application, $binding->sessionId)
-            : [$pending->firstFactor, ...self::counting($pending, $proof->generation)];
-        $firstFactor = self::firstFactorOf($proofs);
-        $pair        = $firstFactor === null ? null : $requirements->check(Requirement::none(), $firstFactor, $proof);
+        $proofs = $this->proofsBefore($caller, $proof);
+        $pair   = $this->afterFirstFactor($proofs, $proof);
 
         OperationRefusedException::unless(
             $pair !== null && $pair->accepted,
@@ -71,15 +66,35 @@ final readonly class ProofAcceptance
             'The proof is not accepted after the session\'s first factor.',
         );
 
-        $requirement = $pending->requirement ?? $this->container->make(RequirementService::class)->requirementFor($caller->identity, $binding->application);
-        $evaluation  = $requirements->check($requirement, ...$proofs, ...[$proof]);
+        return $this->verified($caller, $proof, $proofs, $pair, $driverAmr, $type);
+    }
 
-        $amr = array_values(array_unique(array_diff([...Authenticator::of($proof)->amr, ...$driverAmr], ['mfa'])));
+    /**
+     * An enrolment's proof on an active session steps it up only when it may
+     * follow the session's first factor; the proofs to judge the session on.
+     *
+     * @param  \SineMacula\Laravel\Mfa\Context\Caller  $caller
+     * @param  \SineMacula\Laravel\Mfa\Proofs\Proof  $proof
+     * @param  list<string>  $driverAmr
+     * @param  string  $type
+     * @return list<\SineMacula\Laravel\Mfa\Proofs\Proof>
+     *
+     * @throws \Illuminate\Contracts\Container\BindingResolutionException
+     * @throws \InvalidArgumentException
+     * @throws \SineMacula\Laravel\Mfa\Exceptions\OperationRefusedException
+     */
+    public function enrolled(Caller $caller, Proof $proof, array $driverAmr, string $type): array
+    {
+        $proofs = $this->proofsBefore($caller, $proof);
+        $pair   = $this->afterFirstFactor($proofs, $proof);
 
-        // On the first factor and this proof alone, so no other proof can count
-        $refreshes = $pair->multifactorAt?->equalTo($proof->provedAt) ?? false;
+        if ($pair === null || !$pair->accepted) {
+            return $proofs;
+        }
 
-        return VerificationResult::verified($proof, $evaluation, $amr, $type, $refreshes);
+        $this->handOver($caller, $this->verified($caller, $proof, $proofs, $pair, $driverAmr, $type));
+
+        return [...$proofs, $proof];
     }
 
     /**
@@ -98,6 +113,65 @@ final readonly class ProofAcceptance
         return $caller->pending === null
             ? $this->container->make(StepUp::class)->stepUp($caller->context(), $result)
             : $this->container->make(PendingCompletion::class)->complete($caller->context(), $result);
+    }
+
+    /**
+     * @param  \SineMacula\Laravel\Mfa\Context\Caller  $caller
+     * @param  \SineMacula\Laravel\Mfa\Proofs\Proof  $proof
+     * @return list<\SineMacula\Laravel\Mfa\Proofs\Proof>
+     *
+     * @throws \Illuminate\Contracts\Container\BindingResolutionException
+     * @throws \SineMacula\Laravel\Mfa\Exceptions\UnsupportedIdentifierException
+     */
+    private function proofsBefore(Caller $caller, Proof $proof): array
+    {
+        $pending = $caller->pending;
+        $binding = $proof->binding;
+
+        return $pending === null
+            ? $this->container->make(SessionFirstFactor::class)->proofsOf($caller->identity, $binding->application, $binding->sessionId)
+            : [$pending->firstFactor, ...self::counting($pending, $proof->generation)];
+    }
+
+    /**
+     * The first factor followed by the proof, or `null` with no first factor.
+     *
+     * @param  list<\SineMacula\Laravel\Mfa\Proofs\Proof>  $proofs
+     * @param  \SineMacula\Laravel\Mfa\Proofs\Proof  $proof
+     * @return ?\SineMacula\Laravel\Mfa\Assurance\Evaluation
+     *
+     * @throws \Illuminate\Contracts\Container\BindingResolutionException
+     */
+    private function afterFirstFactor(array $proofs, Proof $proof): ?Evaluation
+    {
+        $firstFactor = self::firstFactorOf($proofs);
+
+        return $firstFactor === null ? null : $this->container->make(RequirementCheck::class)->check(Requirement::none(), $firstFactor, $proof);
+    }
+
+    /**
+     * @param  \SineMacula\Laravel\Mfa\Context\Caller  $caller
+     * @param  \SineMacula\Laravel\Mfa\Proofs\Proof  $proof
+     * @param  list<\SineMacula\Laravel\Mfa\Proofs\Proof>  $proofs
+     * @param  \SineMacula\Laravel\Mfa\Assurance\Evaluation  $pair
+     * @param  list<string>  $driverAmr
+     * @param  string  $type
+     * @return \SineMacula\Laravel\Mfa\Verification\VerificationResult
+     *
+     * @throws \Illuminate\Contracts\Container\BindingResolutionException
+     * @throws \InvalidArgumentException
+     */
+    private function verified(Caller $caller, Proof $proof, array $proofs, Evaluation $pair, array $driverAmr, string $type): VerificationResult
+    {
+        $requirement = $caller->pending->requirement ?? $this->container->make(RequirementService::class)->requirementFor($caller->identity, $proof->binding->application);
+        $evaluation  = $this->container->make(RequirementCheck::class)->check($requirement, ...$proofs, ...[$proof]);
+
+        $amr = array_values(array_unique(array_diff([...Authenticator::of($proof)->amr, ...$driverAmr], ['mfa'])));
+
+        // On the first factor and this proof alone, so no other proof can count
+        $refreshes = $pair->multifactorAt?->equalTo($proof->provedAt) ?? false;
+
+        return VerificationResult::verified($proof, $evaluation, $amr, $type, $refreshes);
     }
 
     /**
