@@ -310,6 +310,29 @@ final class PasskeyChangeGateTest extends TestCase
     }
 
     /**
+     * An authority ending sooner than the ceremony needs is refused as one that
+     * has ended.
+     *
+     * @return void
+     *
+     * @throws \Throwable
+     */
+    public function testAuthorizingRefusesAnAuthorityEndingTooSoon(): void
+    {
+        CarbonImmutable::setTestNow('2026-12-01 12:00:00');
+
+        $this->enablePasskeys();
+        $this->reauthenticate(ConfiguredFactorChangeGate::REAUTHENTICATION_MAX_AGE - 30);
+
+        $user    = $this->signedInPerson();
+        $binding = $this->bindingOf($user, Purpose::ENROLLMENT);
+        $ends    = CarbonImmutable::now()->addSeconds(30);
+
+        self::assertEquals($ends, $this->gate()->authorizing(Callers::current(), $binding, 29));
+        self::assertSame(FailureReason::NOT_FRESH, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $binding, 30)));
+    }
+
+    /**
      * Each refusal registering would make, for the same reason.
      *
      * @return void
