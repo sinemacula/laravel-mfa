@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.3.0](https://github.com/sinemacula/laravel-mfa/compare/v0.2.0...v0.3.0) (2026-12-02)
+
+
+### Features
+
+* check a passkey registration before its ceremony starts ([#261](https://github.com/sinemacula/laravel-mfa/issues/261)) ([9e82f82](https://github.com/sinemacula/laravel-mfa/commit/9e82f8216a84d5524f175bc6cef804220839d832))
+* count an enrolment's proof toward the active session it was confirmed on ([#256](https://github.com/sinemacula/laravel-mfa/issues/256)) ([e02908f](https://github.com/sinemacula/laravel-mfa/commit/e02908f8a034fcf182b2daf36db6028c06b53628))
+* let one passkey ceremony allow every passkey that can take part ([#258](https://github.com/sinemacula/laravel-mfa/issues/258)) ([9ae096d](https://github.com/sinemacula/laravel-mfa/commit/9ae096db009160bd33f62ecdac9684cfa6a6f0a0))
+* refuse a passkey registration whose authority ends too soon for a ceremony ([#262](https://github.com/sinemacula/laravel-mfa/issues/262)) ([be271fd](https://github.com/sinemacula/laravel-mfa/commit/be271fdebef058f1b0dd90f228ef830f8554e3cb))
+
+
+### Bug Fixes
+
+* let a pending session resolver decide which requests use a pending credential ([#254](https://github.com/sinemacula/laravel-mfa/issues/254)) ([049eccb](https://github.com/sinemacula/laravel-mfa/commit/049eccbd3a6894ebb463bd58522e5f4405cadaf6))
+
 ## [0.2.0](https://github.com/sinemacula/laravel-mfa/compare/v0.1.0...v0.2.0) (2026-12-01)
 
 
