@@ -111,7 +111,7 @@ final readonly class PasskeyChangeGate
      * @throws \SineMacula\Laravel\Mfa\Exceptions\OperationRefusedException
      * @throws \Throwable
      */
-    public function authorizing(CallerContext $caller, ProofBinding $binding, int $minimumSeconds = 0): ?CarbonImmutable
+    public function authorizing(CallerContext $caller, ProofBinding $binding, int $minimumSeconds): ?CarbonImmutable
     {
         if ($this->factorIdentity($caller) === null) {
             return null;

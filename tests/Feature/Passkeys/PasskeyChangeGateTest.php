@@ -301,7 +301,7 @@ final class PasskeyChangeGateTest extends TestCase
         $this->reauthenticate(60);
 
         $user     = $this->signedInPerson();
-        $deadline = $this->gate()->authorizing(Callers::current(), $this->bindingOf($user, Purpose::ENROLLMENT));
+        $deadline = $this->gate()->authorizing(Callers::current(), $this->bindingOf($user, Purpose::ENROLLMENT), 0);
 
         self::assertEquals(CarbonImmutable::now()->addSeconds(ConfiguredFactorChangeGate::REAUTHENTICATION_MAX_AGE - 60), $deadline);
         self::assertSame(0, Factor::query()->count());
@@ -347,16 +347,16 @@ final class PasskeyChangeGateTest extends TestCase
         $user    = $this->signedInPerson();
         $binding = $this->bindingOf($user, Purpose::ENROLLMENT);
 
-        self::assertSame(FailureReason::NOT_FRESH, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $binding)));
+        self::assertSame(FailureReason::NOT_FRESH, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $binding, 0)));
         $another = $this->bindingOf($user, Purpose::ENROLLMENT, 'another');
 
-        self::assertSame(FailureReason::NOT_FOUND, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $another)));
-        self::assertSame(FailureReason::NOT_FOUND, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $this->bindingOf($user, Purpose::STEP_UP))));
+        self::assertSame(FailureReason::NOT_FOUND, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $another, 0)));
+        self::assertSame(FailureReason::NOT_FOUND, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $this->bindingOf($user, Purpose::STEP_UP), 0)));
 
         $this->reauthenticate();
         $this->container()->instance(ActiveStateResolver::class, new InvertedActiveState);
 
-        self::assertSame(FailureReason::IDENTITY_INACTIVE, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $binding)));
+        self::assertSame(FailureReason::IDENTITY_INACTIVE, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $binding, 0)));
     }
 
     /**
@@ -376,7 +376,7 @@ final class PasskeyChangeGateTest extends TestCase
         $this->reauthenticate();
         $this->container()->instance(ProofStore::class, new InterruptingProofStore($this->container()->make(ProofStore::class), 1, 'sign-in-b'));
 
-        self::assertSame(FailureReason::NOT_FOUND, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $this->bindingOf($user, Purpose::ENROLLMENT))));
+        self::assertSame(FailureReason::NOT_FOUND, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $this->bindingOf($user, Purpose::ENROLLMENT), 0)));
     }
 
     /**
@@ -398,7 +398,7 @@ final class PasskeyChangeGateTest extends TestCase
 
         IdentityState::query()->updateOrCreate(['authenticatable_type' => $owner->type, 'authenticatable_id' => $owner->key], ['locked_until' => $until]);
 
-        self::assertSame(FailureReason::LOCKED, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $this->bindingOf($user, Purpose::ENROLLMENT))));
+        self::assertSame(FailureReason::LOCKED, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $this->bindingOf($user, Purpose::ENROLLMENT), 0)));
         self::assertSame(FailureReason::LOCKED, $this->refusal(fn () => $this->registrar()->register($user, self::APPLICATION, $this->registration($user))));
         self::assertSame(0, Factor::query()->count());
     }
@@ -418,17 +418,17 @@ final class PasskeyChangeGateTest extends TestCase
         $user    = $this->signedInPerson();
         $binding = $this->bindingOf($user, Purpose::ENROLLMENT);
 
-        self::assertNull($this->gate()->authorizing(Callers::current(), $binding));
+        self::assertNull($this->gate()->authorizing(Callers::current(), $binding, 0));
 
         $this->enablePasskeys();
 
-        self::assertNotNull($this->gate()->authorizing(Callers::current(), $binding));
+        self::assertNotNull($this->gate()->authorizing(Callers::current(), $binding, 0));
 
         $this->pending($user, [PendingAction::LIST_FACTORS]);
 
         $pending = $this->bindingOf($user, Purpose::ENROLLMENT, 'pending-1');
 
-        self::assertSame(FailureReason::NOT_FOUND, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $pending)));
+        self::assertSame(FailureReason::NOT_FOUND, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $pending, 0)));
     }
 
     /**
