@@ -333,10 +333,10 @@ final class SignInBindingVerificationServiceTest extends TestCase
 
         $this->pendingSession($user, actions: [PendingAction::LIST_FACTORS]);
 
-        self::assertSame(FailureReason::NOT_FOUND, $this->mfa()->verify(Callers::current(), Submission::factor($factor->id, AuthenticatorApp::code($factor)))->reason);
-        self::assertSame(FailureReason::NOT_FOUND, $this->mfa()->sendCode(Callers::current(), $email->id)->reason);
+        self::assertSame(FailureReason::ACTION_NOT_ALLOWED, $this->mfa()->verify(Callers::current(), Submission::factor($factor->id, AuthenticatorApp::code($factor)))->reason);
+        self::assertSame(FailureReason::ACTION_NOT_ALLOWED, $this->mfa()->sendCode(Callers::current(), $email->id)->reason);
         self::assertSame([], $this->reported);
-        self::assertSame(FailureReason::NOT_FOUND, $this->mfa()->requestAssertion(Callers::current(), $factor->id)->reason);
+        self::assertSame(FailureReason::ACTION_NOT_ALLOWED, $this->mfa()->requestAssertion(Callers::current(), $factor->id)->reason);
     }
 
     /**

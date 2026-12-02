@@ -51,13 +51,14 @@ A new set replaces the old one in one transaction: the old codes stop working as
 racing the replacement sees one set or the other, never both and never neither. A refusal answers with its `reason`,
 no codes, and `wasGenerated()` false:
 
-| Reason              | When                                                                                    |
-|---------------------|-----------------------------------------------------------------------------------------|
-| `not_found`         | No signed-in identity that can hold factors, or a pending session: nobody is served     |
-| `identity_inactive` | The identity is inactive                                                                |
-| `type_not_enabled`  | The application does not accept recovery codes                                          |
-| `no_factor`         | The identity has no confirmed factor (a pending one does not count)                     |
-| `not_fresh`         | The session has no sign-in, the factor change gate refuses it, or it is below the level |
+| Reason               | When                                                                                    |
+|----------------------|-----------------------------------------------------------------------------------------|
+| `not_found`          | No signed-in identity that can hold factors: nobody is served                           |
+| `action_not_allowed` | A pending session                                                                       |
+| `identity_inactive`  | The identity is inactive                                                                |
+| `type_not_enabled`   | The application does not accept recovery codes                                          |
+| `no_factor`          | The identity has no confirmed factor (a pending one does not count)                     |
+| `not_fresh`          | The session has no sign-in, the factor change gate refuses it, or it is below the level |
 
 An `Exceptions\OperationRefusedException` that a seam of your own throws, a freshness gate or a combination policy,
 is not one of these: it propagates, leaving the old set. A bound `Contracts\FactorChangeGate`'s refusal is one: refusing
@@ -104,14 +105,15 @@ malformed code (longer than any code can be) is compared the same way and fails.
 
 These are refused before any attempt is made, so nothing is counted and no code is spent:
 
-| Reason              | When                                                              |
-|---------------------|-------------------------------------------------------------------|
-| `identity_inactive` | The identity is inactive                                          |
-| `not_accepted`      | The purpose is an enrolment, which a recovery code cannot confirm |
-| `type_not_enabled`  | The application does not accept recovery codes                    |
-| `no_factor`         | The identity has no confirmed factor                              |
-| `not_accepted`      | The session's first factor is not known                           |
-| `not_found`         | Nobody is served, or the identity has no sign-in                  |
+| Reason               | When                                                              |
+|----------------------|-------------------------------------------------------------------|
+| `identity_inactive`  | The identity is inactive                                          |
+| `not_accepted`       | The purpose is an enrolment, which a recovery code cannot confirm |
+| `type_not_enabled`   | The application does not accept recovery codes                    |
+| `no_factor`          | The identity has no confirmed factor                              |
+| `not_accepted`       | The session's first factor is not known                           |
+| `not_found`          | Nobody is served, or the identity has no sign-in                  |
+| `action_not_allowed` | A pending session that does not allow `mfa.verify`                |
 
 A code that matches nothing fails with `invalid_code`, and an attempt a lockout refuses with `locked`. An identity at
 the failure ceiling is `locked` with no time, while a usable factor can still recover it. Every failure but the last row

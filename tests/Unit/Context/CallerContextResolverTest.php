@@ -14,8 +14,10 @@ use SineMacula\Laravel\Mfa\Context\PendingContext;
 use SineMacula\Laravel\Mfa\Contracts\PendingSessionResolver;
 use SineMacula\Laravel\Mfa\Contracts\ProofStore;
 use SineMacula\Laravel\Mfa\Contracts\SubjectTypeResolver;
+use SineMacula\Laravel\Mfa\Enums\FailureReason;
 use SineMacula\Laravel\Mfa\Enums\PendingAction;
 use SineMacula\Laravel\Mfa\Enums\Purpose;
+use SineMacula\Laravel\Mfa\Proofs\ProofBinding;
 use SineMacula\Laravel\Mfa\Proofs\ProofOwner;
 use SineMacula\Laravel\Mfa\Requirements\Requirement;
 use Tests\Fixtures\Context\Callers;
@@ -119,6 +121,8 @@ final class CallerContextResolverTest extends TestCase
 
         self::assertNull($this->resolver()->resolve(Callers::current(), PendingAction::VERIFY));
         self::assertNull($this->resolver()->resolve(Callers::current(), null));
+        self::assertSame(FailureReason::ACTION_NOT_ALLOWED, $this->resolver()->serve(Callers::current(), PendingAction::VERIFY));
+        self::assertSame(FailureReason::ACTION_NOT_ALLOWED, $this->resolver()->serve(Callers::current(), null));
     }
 
     /**
@@ -132,6 +136,7 @@ final class CallerContextResolverTest extends TestCase
         $this->pending([PendingAction::VERIFY], new NonEloquentIdentity('machine-1', person: false));
 
         self::assertNull($this->resolver()->resolve(Callers::current(), PendingAction::VERIFY));
+        self::assertSame(FailureReason::NOT_FOUND, $this->resolver()->serve(Callers::current(), PendingAction::LIST_FACTORS));
     }
 
     /**
@@ -210,19 +215,23 @@ final class CallerContextResolverTest extends TestCase
         $caller = new Caller($user, null, 'web');
 
         self::assertNotNull($binding);
-        self::assertSame($user, $this->resolver()->still($caller, PendingAction::VERIFY, $binding)?->identity);
+
+        $still = $this->resolver()->still($caller, null, $binding);
+
+        self::assertInstanceOf(Caller::class, $still);
+        self::assertSame($user, $still->identity);
 
         $this->container()->make(ProofStore::class)->begin($user, 'web', 'sign-in-b');
 
-        self::assertNull($this->resolver()->still($caller, PendingAction::VERIFY, $binding));
+        self::assertSame(FailureReason::NOT_FOUND, $this->resolver()->still($caller, null, $binding));
 
         $this->container()->make(ProofStore::class)->begin($user, 'web', $binding->sessionId);
 
-        self::assertNotNull($this->resolver()->still($caller, PendingAction::VERIFY, $binding));
+        self::assertInstanceOf(Caller::class, $this->resolver()->still($caller, null, $binding));
 
         $this->container()->make(ProofStore::class)->forget($user, 'web');
 
-        self::assertNull($this->resolver()->still($caller, PendingAction::VERIFY, $binding));
+        self::assertSame(FailureReason::NOT_FOUND, $this->resolver()->still($caller, null, $binding));
     }
 
     /**
@@ -237,16 +246,41 @@ final class CallerContextResolverTest extends TestCase
         $binding = $this->resolver()->binding($caller, Purpose::SIGN_IN);
 
         self::assertNotNull($binding);
-        self::assertSame($pending, $this->resolver()->still($caller, PendingAction::VERIFY, $binding)?->pending);
-        self::assertNull($this->resolver()->still($caller, PendingAction::LIST_FACTORS, $binding));
+
+        $still = $this->resolver()->still($caller, PendingAction::VERIFY, $binding);
+
+        self::assertInstanceOf(Caller::class, $still);
+        self::assertSame($pending, $still->pending);
+        self::assertSame(FailureReason::ACTION_NOT_ALLOWED, $this->resolver()->still($caller, PendingAction::LIST_FACTORS, $binding));
+        self::assertSame(FailureReason::ACTION_NOT_ALLOWED, $this->resolver()->still($caller, null, $binding));
 
         $this->pending([PendingAction::LIST_FACTORS]);
 
-        self::assertNull($this->resolver()->still($caller, PendingAction::VERIFY, $binding));
+        self::assertSame(FailureReason::ACTION_NOT_ALLOWED, $this->resolver()->still($caller, PendingAction::VERIFY, $binding));
 
         $this->container()->instance(PendingSessionResolver::class, new FixedPendingSessionResolver);
 
-        self::assertNull($this->resolver()->still($caller, PendingAction::VERIFY, $binding));
+        self::assertSame(FailureReason::NOT_FOUND, $this->resolver()->still($caller, PendingAction::VERIFY, $binding));
+    }
+
+    /**
+     * A session the binding is not for is not found, whatever it allows.
+     *
+     * @return void
+     *
+     * @throws \Illuminate\Contracts\Container\BindingResolutionException
+     */
+    public function testStillFindsNoOtherPendingSession(): void
+    {
+        $pending = $this->pending([PendingAction::LIST_FACTORS]);
+        $caller  = new Caller($pending->identity, $pending, $pending->application);
+        $binding = $this->resolver()->binding($caller, Purpose::SIGN_IN);
+
+        self::assertNotNull($binding);
+
+        $other = new ProofBinding($binding->identityType, $binding->identityKey, $binding->application, 'pending-2', $binding->purpose);
+
+        self::assertSame(FailureReason::NOT_FOUND, $this->resolver()->still($caller, PendingAction::VERIFY, $other));
     }
 
     /**

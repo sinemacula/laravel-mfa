@@ -149,11 +149,11 @@ final readonly class FactorService
      */
     private function served(CallerContext $context): Caller|FactorChange
     {
-        $caller = $this->container->make(CallerContextResolver::class)->resolve($context, null);
+        $caller = $this->container->make(CallerContextResolver::class)->serve($context, null);
         $active = $this->container->make(ActiveStateResolver::class);
 
         return match (true) {
-            $caller === null                      => FactorChange::refused(FailureReason::NOT_FOUND),
+            $caller instanceof FailureReason      => FactorChange::refused($caller),
             !$active->isActive($caller->identity) => FactorChange::refused(FailureReason::IDENTITY_INACTIVE),
             default                               => $caller,
         };

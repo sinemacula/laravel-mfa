@@ -161,7 +161,7 @@ final class GatesEnrollmentStarterTest extends TestCase
 
         $this->pendingSession($user, null, [PendingAction::CONFIRM_BOOTSTRAP_ENROLLMENT, PendingAction::SEND_CODE]);
 
-        self::assertSame(FailureReason::NOT_FOUND, $this->mfa()->startEnrollment(Callers::current(), $request)->reason);
+        self::assertSame(FailureReason::ACTION_NOT_ALLOWED, $this->mfa()->startEnrollment(Callers::current(), $request)->reason);
         self::assertSame(0, Factor::query()->count());
     }
 

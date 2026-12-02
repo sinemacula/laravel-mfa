@@ -44,6 +44,10 @@ enum FailureReason: string
     // identity's
     case NOT_FOUND = 'not_found';
 
+    // The caller's pending session does not allow the action, whatever factor
+    // it names
+    case ACTION_NOT_ALLOWED = 'action_not_allowed';
+
     // No more codes may be sent for now
     case SENDING_CAPPED = 'sending_capped';
 

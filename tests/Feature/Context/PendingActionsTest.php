@@ -110,13 +110,15 @@ final class PendingActionsTest extends TestCase
 
         self::assertSame([], $this->manager()->factors(Callers::current()));
         self::assertNull($this->manager()->factor(Callers::current(), $this->factor->id));
-        self::assertSame(FailureReason::NOT_FOUND, $this->manager()->sendCode(Callers::current(), $this->factor->id)->reason);
-        self::assertSame(FailureReason::NOT_FOUND, $this->manager()->verify(Callers::current(), Submission::challenge($this->factor->id, 'any', '123456'))->reason);
-        self::assertSame(FailureReason::NOT_FOUND, $this->manager()->verify(Callers::current(), Submission::recoveryCode('ABCDEFGHJKLM'))->reason);
-        self::assertSame(FailureReason::NOT_FOUND, $this->manager()->generateRecoveryCodes(Callers::current())->reason);
+        self::assertSame(FailureReason::ACTION_NOT_ALLOWED, $this->manager()->sendCode(Callers::current(), $this->factor->id)->reason);
+        self::assertSame(FailureReason::ACTION_NOT_ALLOWED, $this->manager()->sendCode(Callers::current(), 'missing')->reason);
+        self::assertSame(FailureReason::ACTION_NOT_ALLOWED, $this->manager()->sendCode(Callers::current(), $this->guardedFactor->id)->reason);
+        self::assertSame(FailureReason::ACTION_NOT_ALLOWED, $this->manager()->verify(Callers::current(), Submission::challenge($this->factor->id, 'any', '123456'))->reason);
+        self::assertSame(FailureReason::ACTION_NOT_ALLOWED, $this->manager()->verify(Callers::current(), Submission::recoveryCode('ABCDEFGHJKLM'))->reason);
+        self::assertSame(FailureReason::ACTION_NOT_ALLOWED, $this->manager()->generateRecoveryCodes(Callers::current())->reason);
         self::assertNull($this->manager()->recoveryCodeStatus(Callers::current()));
         self::assertSame([], $this->manager()->proofs(Callers::current()));
-        self::assertSame(FailureReason::NOT_FOUND, $this->manager()->removeFactor(Callers::current(), $this->guardedFactor->id)->reason);
+        self::assertSame(FailureReason::ACTION_NOT_ALLOWED, $this->manager()->removeFactor(Callers::current(), $this->guardedFactor->id)->reason);
         self::assertTrue(Factor::query()->whereKey($this->guardedFactor->id)->exists());
         self::assertSame([], $this->mailbox->sent());
         self::assertSame(0, RecoveryCode::query()->count());
@@ -215,7 +217,7 @@ final class PendingActionsTest extends TestCase
 
         $submission = Submission::challenge($this->factor->id, (string) $sent->challengeId, $code);
 
-        self::assertSame(FailureReason::NOT_FOUND, $this->manager()->verify(Callers::current(), $submission)->reason);
+        self::assertSame(FailureReason::ACTION_NOT_ALLOWED, $this->manager()->verify(Callers::current(), $submission)->reason);
     }
 
     /**
@@ -252,6 +254,33 @@ final class PendingActionsTest extends TestCase
         $this->container()->instance(PendingSessionResolver::class, new FixedPendingSessionResolver);
 
         self::assertSame(FailureReason::NOT_FOUND, $this->manager()->verify($caller, $submission)->reason);
+
+        $this->pendingSession([PendingAction::SEND_CODE, PendingAction::VERIFY]);
+
+        self::assertTrue($this->manager()->verify(Callers::current(), $submission)->isVerified());
+    }
+
+    /**
+     * Allowed when the caller was read, no longer under the lock: counted
+     * nowhere.
+     *
+     * @return void
+     *
+     * @throws \Throwable
+     */
+    public function testAnActionNoLongerAllowedUnderTheLockIsRefusedAsSuch(): void
+    {
+        $this->pendingSession([PendingAction::SEND_CODE, PendingAction::VERIFY]);
+        $this->container()->make(ProofStore::class)->begin($this->pending, 'web', 'pending-1');
+
+        $sent       = $this->manager()->sendCode(Callers::current(), $this->factor->id);
+        $submission = Submission::challenge($this->factor->id, (string) $sent->challengeId, (string) $this->mailbox->lastCodeTo('pending@example.test'));
+        $caller     = Callers::current();
+
+        $this->pendingSession([PendingAction::SEND_CODE]);
+
+        self::assertSame(FailureReason::ACTION_NOT_ALLOWED, $this->manager()->verify($caller, $submission)->reason);
+        self::assertSame(0, $this->factor->refresh()->consecutive_failures);
 
         $this->pendingSession([PendingAction::SEND_CODE, PendingAction::VERIFY]);
 

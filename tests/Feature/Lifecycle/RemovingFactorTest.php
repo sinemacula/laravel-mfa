@@ -139,7 +139,7 @@ final class RemovingFactorTest extends TestCase
             ),
         ));
 
-        self::assertSame(FailureReason::NOT_FOUND, Mfa::removeFactor(Callers::current(), $factor->id)->reason);
+        self::assertSame(FailureReason::ACTION_NOT_ALLOWED, Mfa::removeFactor(Callers::current(), $factor->id)->reason);
         self::assertTrue($this->isStored($factor));
     }
 

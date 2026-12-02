@@ -227,6 +227,7 @@ The package sends no notification itself. These carry what you need to tell the 
 | What happened                                  | Reason                    |
 |------------------------------------------------|---------------------------|
 | Nobody served, or the sign-in changed          | `not_found`               |
+| A pending session that does not allow it       | `action_not_allowed`      |
 | A grant that is not the caller's, or was used  | `not_found`               |
 | Inactive identity                              | `identity_inactive`       |
 | Type off, or not listed for bootstrap          | `type_not_enabled`        |

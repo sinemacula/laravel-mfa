@@ -50,12 +50,13 @@ moment when both work or neither exists, and what a redemption leaves behind.
   transaction has committed.
 - The public path, `Mfa::generateRecoveryCodes()` (`RecoveryCodes\RecoveryCodeIssuance`), serves the signed-in person
   only, never a pending session, and answers with a `RecoveryCodes\RecoveryCodeGeneration`: the codes, or a reason.
-  Nobody served is `not_found`. It captures the binding, and refuses as `not_fresh`, before the draw and again under
-  the lock, a sign-in that changed and one below `ApplicationSettings::recoveryCodeLevel()`; under the lock only, since
-  one over an authentication layer locks that layer's session row, it asks the bound `FactorChangeGate` for
-  `mfa.generate_recovery_codes` (by default, a session fresh for it), after the sign-in check and before the level. The
-  remedy for each is the same stronger step-up, and a refusal leaves the old set intact. The gate's own refusal is a
-  reason, as refusing by throwing is how it answers: the package marks it as its own.
+  Nobody served is `not_found`, and a pending session `action_not_allowed`. It captures the binding, and refuses as
+  `not_fresh`, before the draw and again under the lock, a sign-in that changed and one below
+  `ApplicationSettings::recoveryCodeLevel()`; under the lock only, since one over an authentication layer locks that
+  layer's session row, it asks the bound `FactorChangeGate` for `mfa.generate_recovery_codes` (by default, a session
+  fresh for it), after the sign-in check and before the level. The remedy for each is the same stronger step-up, and a
+  refusal leaves the old set intact. The gate's own refusal is a reason, as refusing by throwing is how it answers: the
+  package marks it as its own.
 - Only the package's own refusals become a reason. `RecoveryCodeService::generate()` keeps its throwing contract for
   its internal callers, and is `replaceSet()`, everything up to the commit, then `reportGenerated()`. The issuance wraps
   only `replaceSet()`, where a refusal `OperationRefusedException::byPackage()` marked becomes the answer and any other

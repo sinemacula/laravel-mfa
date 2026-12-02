@@ -119,11 +119,11 @@ final readonly class EnrollmentService
      */
     public function resend(CallerContext $context, #[\SensitiveParameter] RevealedSecret|string $grant): SendResult
     {
-        $caller  = $this->callers->resolve($context, PendingAction::START_BOOTSTRAP_ENROLLMENT);
-        $binding = $caller === null ? null : $this->callers->binding($caller, Purpose::ENROLLMENT);
+        $caller  = $this->callers->serve($context, PendingAction::START_BOOTSTRAP_ENROLLMENT);
+        $binding = $caller instanceof Caller ? $this->callers->binding($caller, Purpose::ENROLLMENT) : null;
 
-        if ($caller === null || $binding === null) {
-            return SendResult::refused(FailureReason::NOT_FOUND);
+        if (!$caller instanceof Caller || $binding === null) {
+            return SendResult::refused($caller instanceof FailureReason ? $caller : FailureReason::NOT_FOUND);
         }
 
         $result  = SendResult::refused(FailureReason::NOT_FOUND);
@@ -174,9 +174,9 @@ final readonly class EnrollmentService
             function (Collection $factors) use ($caller, $binding, $hash): bool {
 
                 $still   = $this->callers->still($caller, PendingAction::START_BOOTSTRAP_ENROLLMENT, $binding);
-                $granted = $still === null ? null : $this->enrollments->granted($hash, $binding, $still, $factors);
+                $granted = $still instanceof Caller ? $this->enrollments->granted($hash, $binding, $still, $factors) : null;
 
-                if ($still === null || $granted === null) {
+                if ($granted === null) {
                     return false;
                 }
 
@@ -208,12 +208,15 @@ final readonly class EnrollmentService
      */
     private function resendUnderLock(Caller $served, ProofBinding $binding, string $hash, Collection $factors): SendResult
     {
-        $caller  = $this->callers->still($served, PendingAction::START_BOOTSTRAP_ENROLLMENT, $binding);
-        $granted = $caller === null ? null : $this->enrollments->granted($hash, $binding, $caller, $factors);
+        $caller = $this->callers->still($served, PendingAction::START_BOOTSTRAP_ENROLLMENT, $binding);
 
-        return $caller === null || $granted === null
-            ? SendResult::refused(FailureReason::NOT_FOUND)
-            : $this->sendAgain($caller, $binding, $granted[0], $granted[1]);
+        if ($caller instanceof FailureReason) {
+            return SendResult::refused($caller);
+        }
+
+        $granted = $this->enrollments->granted($hash, $binding, $caller, $factors);
+
+        return $granted === null ? SendResult::refused(FailureReason::NOT_FOUND) : $this->sendAgain($caller, $binding, $granted[0], $granted[1]);
     }
 
     /**

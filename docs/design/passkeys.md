@@ -75,17 +75,17 @@ through `Contracts\PasskeyGateway` (see `laravel-authentication`'s [Passkeys][au
   part, each passkey admitted as it would be alone; with none left it is refused with the reason they all share, or
   `not_found`. Both hold an IP address slot and the identity's lock, resolve the caller again under it and admit the
   factor as sending a code does, so a lockout refuses the request, and answer with a `Passkeys\AssertionRequest`: the
-  options, or the package's reason for refusing, nobody served being `not_found`. A gateway's own exception propagates,
-  and `PasskeyAssertions::options()` itself stays throwing. Verifying is
-  `Mfa::verify($caller, Submission::assertion(...))`, an attempt through `Attempts\AttemptService`, so a reason the
-  gateway returns counts against the factor and the identity, and an assertion verified for another credential fails as
-  `invalid_code`. `Submission::passkeyAssertion(...)` takes the factor from the credential the gateway's
-  `credentialIdOf()` reads the response as naming, canonical, among the caller's associated passkeys, and verifies as
-  that factor; reading it verifies nothing and leaves the ceremony open, and a response naming none of them fails as
-  `invalid_code`, counted against the identity alone, with the identity's failure ceiling applying as it does to a
-  recovery code. The gateway keeps the allowlist it issued, so a credential the request did not allow fails even when it
-  is the factor's own. A gateway that cannot verify at all refuses with an `OperationRefusedException`, which counts
-  nothing. A pending session needs `mfa.verify`.
+  options, or the package's reason for refusing, nobody served being `not_found` and a pending session that does not
+  allow verifying `action_not_allowed`. A gateway's own exception propagates, and `PasskeyAssertions::options()` itself
+  stays throwing. Verifying is `Mfa::verify($caller, Submission::assertion(...))`, an attempt through
+  `Attempts\AttemptService`, so a reason the gateway returns counts against the factor and the identity, and an
+  assertion verified for another credential fails as `invalid_code`. `Submission::passkeyAssertion(...)` takes the
+  factor from the credential the gateway's `credentialIdOf()` reads the response as naming, canonical, among the
+  caller's associated passkeys, and verifies as that factor; reading it verifies nothing and leaves the ceremony open,
+  and a response naming none of them fails as `invalid_code`, counted against the identity alone, with the identity's
+  failure ceiling applying as it does to a recovery code. The gateway keeps the allowlist it issued, so a credential the
+  request did not allow fails even when it is the factor's own. A gateway that cannot verify at all refuses with an
+  `OperationRefusedException`, which counts nothing. A pending session needs `mfa.verify`.
 - Starting an enrolment of the `passkey` type is refused as `not_accepted`: only the gate associates one.
 - Under the lock the gate resolves the caller again, so a sign-in that changed is refused (`not_found`). A confirmed
   factor ends a re-enrolment obligation; on the bootstrap path `BootstrapEnrollmentCompleted` is reported, and the proof
