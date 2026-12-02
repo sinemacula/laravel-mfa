@@ -426,11 +426,13 @@ the same. `registering()` associates the passkey as a confirmed factor when the 
 same checks an enrolment needs: the bound `Contracts\FactorChangeGate` allowing a further factor or the first one (by
 default, a fresh step-up, or the first factor proved again), or the bootstrap path on a pending session that allows
 `mfa.confirm_bootstrap_enrollment`; then the application's limits. An identity locked out after failed attempts is
-refused `locked`, as an enrolment's start is. Before issuing registration options, call `authorizing($caller, $binding)`
-with the enrolment binding the options will carry: it makes the same checks, changing no factor, and returns when the
-authority ends, so cap the options' timeout there, or `null` where registering would associate nothing. Registering
-checks again, so a pass is no promise. `registering()` returns `null` when the application does not enable the type, and
-recovery codes with the identity's first additional factor. On a pending session its proof then goes to the bound
+refused `locked`, as an enrolment's start is. Before issuing registration options, call
+`authorizing($caller, $binding, $minimumSeconds)` with the enrolment binding the options will carry and the shortest
+time a ceremony needs: it makes the same checks, changing no factor, and returns when the authority ends, so cap the
+options' timeout there, or `null` where registering would associate nothing. An authority ending within that time is
+refused `not_fresh`: the person steps up again first, or on a pending session signs in again. Registering checks again,
+so a pass is no promise. `registering()` returns `null` when the application does not enable the type, and recovery
+codes with the identity's first additional factor. On a pending session its proof then goes to the bound
 `PendingCompletion`, and `verification` on the result holds what came back, whose refusal rolls your registration back;
 reveal it only once your transaction has committed. On an active session its proof goes to the bound `StepUp` when the
 session's first factor accepts it, the requirement is evaluated again with it, the registration goes to the bound

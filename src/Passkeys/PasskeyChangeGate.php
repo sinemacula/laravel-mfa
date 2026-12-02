@@ -97,10 +97,12 @@ final readonly class PasskeyChangeGate
      * no ceremony starts that registering would refuse: when the authority to
      * do so ends, or `null` where registering would associate nothing. Checked
      * under the identity's lock as registering is, changing no factor; a pass
-     * is no promise, as registering checks again.
+     * is no promise, as registering checks again. An authority ending within
+     * `$minimumSeconds` is refused as one that has ended, `not_fresh`.
      *
      * @param  \SineMacula\Laravel\Mfa\Context\CallerContext  $caller
      * @param  \SineMacula\Laravel\Mfa\Proofs\ProofBinding  $binding
+     * @param  int<0, max>  $minimumSeconds
      * @return ?\Carbon\CarbonImmutable
      *
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
@@ -108,7 +110,7 @@ final readonly class PasskeyChangeGate
      * @throws \SineMacula\Laravel\Mfa\Exceptions\OperationRefusedException
      * @throws \Throwable
      */
-    public function authorizing(CallerContext $caller, ProofBinding $binding): ?CarbonImmutable
+    public function authorizing(CallerContext $caller, ProofBinding $binding, int $minimumSeconds): ?CarbonImmutable
     {
         if ($this->factorIdentity($caller) === null) {
             return null;
@@ -121,7 +123,7 @@ final readonly class PasskeyChangeGate
         return FactorStateTransaction::forIdentity(
             $served->identity,
             $this->factorModel(),
-            function (Collection $factors) use ($served, $binding): CarbonImmutable {
+            function (Collection $factors) use ($served, $binding, $minimumSeconds): CarbonImmutable {
 
                 $current = $this->callers->still($served, PendingAction::CONFIRM_BOOTSTRAP_ENROLLMENT, $binding)
                     ?? throw new OperationRefusedException(FailureReason::NOT_FOUND, 'The sign-in the registration would be made on is no longer the caller\'s.');
@@ -129,7 +131,15 @@ final readonly class PasskeyChangeGate
                 $this->container->make(OperationGuard::class)->identity($current->identity);
                 $this->assertNotLockedOut($current->identity);
 
-                return $this->container->make(EnrollmentAuthority::class)->authorize($current, $binding->application, PasskeyAssertions::TYPE, $factors)->deadline;
+                $deadline = $this->container->make(EnrollmentAuthority::class)->authorize($current, $binding->application, PasskeyAssertions::TYPE, $factors)->deadline;
+
+                OperationRefusedException::unless(
+                    $deadline->greaterThan(CarbonImmutable::now()->addSeconds($minimumSeconds)),
+                    FailureReason::NOT_FRESH,
+                    sprintf('What authorises the registration ends within %d seconds.', $minimumSeconds),
+                );
+
+                return $deadline;
             },
         );
     }

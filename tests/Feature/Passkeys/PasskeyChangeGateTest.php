@@ -301,12 +301,59 @@ final class PasskeyChangeGateTest extends TestCase
         $this->reauthenticate(60);
 
         $user     = $this->signedInPerson();
-        $deadline = $this->gate()->authorizing(Callers::current(), $this->bindingOf($user, Purpose::ENROLLMENT));
+        $deadline = $this->gate()->authorizing(Callers::current(), $this->bindingOf($user, Purpose::ENROLLMENT), 0);
 
         self::assertEquals(CarbonImmutable::now()->addSeconds(ConfiguredFactorChangeGate::REAUTHENTICATION_MAX_AGE - 60), $deadline);
         self::assertSame(0, Factor::query()->count());
         self::assertSame(0, PasskeyAssociation::query()->count());
         self::assertNotNull($this->registrar()->register($user, self::APPLICATION, $this->registration($user)));
+    }
+
+    /**
+     * An authority ending sooner than the ceremony needs is refused as one that
+     * has ended.
+     *
+     * @return void
+     *
+     * @throws \Throwable
+     */
+    public function testAuthorizingRefusesAnAuthorityEndingTooSoon(): void
+    {
+        CarbonImmutable::setTestNow('2026-12-01 12:00:00');
+
+        $this->enablePasskeys();
+        $this->reauthenticate(ConfiguredFactorChangeGate::REAUTHENTICATION_MAX_AGE - 30);
+
+        $user    = $this->signedInPerson();
+        $binding = $this->bindingOf($user, Purpose::ENROLLMENT);
+        $ends    = CarbonImmutable::now()->addSeconds(30);
+
+        self::assertEquals($ends, $this->gate()->authorizing(Callers::current(), $binding, 29));
+        self::assertSame(FailureReason::NOT_FRESH, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $binding, 30)));
+    }
+
+    /**
+     * A bootstrap authority ends with its pending session.
+     *
+     * @return void
+     *
+     * @throws \Throwable
+     */
+    public function testAuthorizingRefusesAPendingSessionEndingTooSoon(): void
+    {
+        CarbonImmutable::setTestNow('2026-12-01 12:00:00');
+
+        $this->enablePasskeys(['bootstrap' => ['enabled' => true, 'types' => ['passkey']]]);
+
+        $user = $this->signedInPerson();
+        $ends = CarbonImmutable::now()->addSeconds(30);
+
+        $this->pending($user, [PendingAction::CONFIRM_BOOTSTRAP_ENROLLMENT], $ends);
+
+        $binding = $this->bindingOf($user, Purpose::ENROLLMENT, 'pending-1');
+
+        self::assertEquals($ends, $this->gate()->authorizing(Callers::current(), $binding, 29));
+        self::assertSame(FailureReason::NOT_FRESH, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $binding, 30)));
     }
 
     /**
@@ -324,16 +371,16 @@ final class PasskeyChangeGateTest extends TestCase
         $user    = $this->signedInPerson();
         $binding = $this->bindingOf($user, Purpose::ENROLLMENT);
 
-        self::assertSame(FailureReason::NOT_FRESH, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $binding)));
+        self::assertSame(FailureReason::NOT_FRESH, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $binding, 0)));
         $another = $this->bindingOf($user, Purpose::ENROLLMENT, 'another');
 
-        self::assertSame(FailureReason::NOT_FOUND, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $another)));
-        self::assertSame(FailureReason::NOT_FOUND, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $this->bindingOf($user, Purpose::STEP_UP))));
+        self::assertSame(FailureReason::NOT_FOUND, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $another, 0)));
+        self::assertSame(FailureReason::NOT_FOUND, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $this->bindingOf($user, Purpose::STEP_UP), 0)));
 
         $this->reauthenticate();
         $this->container()->instance(ActiveStateResolver::class, new InvertedActiveState);
 
-        self::assertSame(FailureReason::IDENTITY_INACTIVE, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $binding)));
+        self::assertSame(FailureReason::IDENTITY_INACTIVE, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $binding, 0)));
     }
 
     /**
@@ -353,7 +400,7 @@ final class PasskeyChangeGateTest extends TestCase
         $this->reauthenticate();
         $this->container()->instance(ProofStore::class, new InterruptingProofStore($this->container()->make(ProofStore::class), 1, 'sign-in-b'));
 
-        self::assertSame(FailureReason::NOT_FOUND, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $this->bindingOf($user, Purpose::ENROLLMENT))));
+        self::assertSame(FailureReason::NOT_FOUND, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $this->bindingOf($user, Purpose::ENROLLMENT), 0)));
     }
 
     /**
@@ -375,7 +422,7 @@ final class PasskeyChangeGateTest extends TestCase
 
         IdentityState::query()->updateOrCreate(['authenticatable_type' => $owner->type, 'authenticatable_id' => $owner->key], ['locked_until' => $until]);
 
-        self::assertSame(FailureReason::LOCKED, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $this->bindingOf($user, Purpose::ENROLLMENT))));
+        self::assertSame(FailureReason::LOCKED, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $this->bindingOf($user, Purpose::ENROLLMENT), 0)));
         self::assertSame(FailureReason::LOCKED, $this->refusal(fn () => $this->registrar()->register($user, self::APPLICATION, $this->registration($user))));
         self::assertSame(0, Factor::query()->count());
     }
@@ -395,17 +442,17 @@ final class PasskeyChangeGateTest extends TestCase
         $user    = $this->signedInPerson();
         $binding = $this->bindingOf($user, Purpose::ENROLLMENT);
 
-        self::assertNull($this->gate()->authorizing(Callers::current(), $binding));
+        self::assertNull($this->gate()->authorizing(Callers::current(), $binding, 0));
 
         $this->enablePasskeys();
 
-        self::assertNotNull($this->gate()->authorizing(Callers::current(), $binding));
+        self::assertNotNull($this->gate()->authorizing(Callers::current(), $binding, 0));
 
         $this->pending($user, [PendingAction::LIST_FACTORS]);
 
         $pending = $this->bindingOf($user, Purpose::ENROLLMENT, 'pending-1');
 
-        self::assertSame(FailureReason::NOT_FOUND, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $pending)));
+        self::assertSame(FailureReason::NOT_FOUND, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $pending, 0)));
     }
 
     /**
@@ -1579,9 +1626,10 @@ final class PasskeyChangeGateTest extends TestCase
      *
      * @param  \Tests\Fixtures\Identities\TestUser  $user
      * @param  list<\SineMacula\Laravel\Mfa\Enums\PendingAction>  $actions
+     * @param  ?\Carbon\CarbonImmutable  $expiresAt
      * @return void
      */
-    private function pending(TestUser $user, array $actions): void
+    private function pending(TestUser $user, array $actions, ?CarbonImmutable $expiresAt = null): void
     {
         $proofs = SignInProofs::of($user)->inSession('pending-1');
 
@@ -1593,7 +1641,7 @@ final class PasskeyChangeGateTest extends TestCase
                 $proofs->password(),
                 Requirement::none()->withAdditionalVerification(),
                 $actions,
-                CarbonImmutable::now()->addHour(),
+                $expiresAt ?? CarbonImmutable::now()->addHour(),
             ),
         ));
 
