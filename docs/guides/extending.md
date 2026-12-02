@@ -504,8 +504,8 @@ credential the request did not allow never verifies, even when that credential i
 `passkeyCredentialsToAssert()` for a credential of the identity to request, another of its own, and a closure answering
 the options a request issued as either in the gateway's own response format, or `null` for a gateway that lists no
 passkeys, which the kit then checks. An assertion from the requested credential must verify first, so a gateway that
-verifies nothing does not pass. The kit also checks that `credentialIdOf()` reads the requested credential from that
-response, which must still verify afterwards, and that an empty response names none.
+verifies nothing does not pass. The kit also checks that `credentialIdOf()` reads each credential from a response to
+a ceremony allowing both, without ending it, and that an empty response names none.
 The pending session resolver's kit asks for `requestWithPendingCredential()`, a request carrying a valid pending
 credential, and `endPendingSession()`, which ends that session as the authentication layer does when it is satisfied,
 expires or is revoked; the session must revalidate as itself until then and not after. By default the resolver has no

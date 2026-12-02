@@ -7,6 +7,7 @@ namespace Tests\Unit\Testing\Seams;
 use PHPUnit\Framework\AssertionFailedError;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\CoversTrait;
+use PHPUnit\Framework\Attributes\DataProvider;
 use SineMacula\Laravel\Mfa\Assurance\ObservedProperties;
 use SineMacula\Laravel\Mfa\Context\ClientContext;
 use SineMacula\Laravel\Mfa\Contracts\MultiFactorAuthenticatable;
@@ -203,13 +204,26 @@ final class PasskeyGatewayContractTest extends TestCase
     }
 
     /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideCredentialsNamedForEveryResponse(): iterable
+    {
+        yield 'the requested credential' => ['Y3JlZGVudGlhbC1vbmU'];
+        yield 'the other credential' => ['Y3JlZGVudGlhbC10d28'];
+    }
+
+    /**
+     * Whichever credential answered.
+     *
+     * @param  string  $names
      * @return void
      */
-    public function testRejectsAGatewayThatNamesAnotherCredential(): void
+    #[DataProvider('provideCredentialsNamedForEveryResponse')]
+    public function testRejectsAGatewayThatNamesOneCredentialForEveryResponse(string $names): void
     {
         $kit = new AllowlistPasskeyGatewayKit('kit');
 
-        $kit->names = 'Y3JlZGVudGlhbC10d28';
+        $kit->names = $names;
 
         $this->expectException(AssertionFailedError::class);
         $this->expectExceptionMessage('A response must name the credential it is from.');

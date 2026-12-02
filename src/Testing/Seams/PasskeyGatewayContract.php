@@ -136,13 +136,14 @@ final class PasskeyGatewayContract
     }
 
     /**
-     * `$respond`'s response to a ceremony allowing `$requested` names it and
-     * still verifies afterwards.
+     * A ceremony allows both credentials: `$respond`'s response as either names
+     * it, and the one from `$requested` still verifies afterwards.
      *
      * @param  \SineMacula\Laravel\Mfa\Contracts\PasskeyGateway  $gateway
      * @param  \SineMacula\Laravel\Mfa\Contracts\MultiFactorAuthenticatable  $identity
      * @param  \SineMacula\Laravel\Mfa\Proofs\ProofBinding  $binding
      * @param  string  $requested
+     * @param  string  $other
      * @param  \Closure(string, array<string, mixed>): array<string, mixed>  $respond
      * @param  \SineMacula\Laravel\Mfa\Context\ClientContext  $client
      * @return void
@@ -152,16 +153,19 @@ final class PasskeyGatewayContract
         MultiFactorAuthenticatable $identity,
         ProofBinding $binding,
         string $requested,
+        string $other,
         \Closure $respond,
         ClientContext $client,
     ): void {
-        $response = $respond($requested, $gateway->requestAssertion($identity, $binding, [$requested], $client));
+        $options  = $gateway->requestAssertion($identity, $binding, [$requested, $other], $client);
+        $response = $respond($requested, $options);
 
+        Assert::assertSame($other, $gateway->credentialIdOf($respond($other, $options)), 'A response must name the credential it is from.');
         Assert::assertSame($requested, $gateway->credentialIdOf($response), 'A response must name the credential it is from.');
 
         Assert::assertInstanceOf(
             PasskeyAssertion::class,
-            $gateway->verifyAssertion($identity, $binding, [$requested], $response, $client),
+            $gateway->verifyAssertion($identity, $binding, [$requested, $other], $response, $client),
             'Naming the credential must leave the response to verify.',
         );
     }

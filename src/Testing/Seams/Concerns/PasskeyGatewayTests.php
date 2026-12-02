@@ -103,6 +103,7 @@ trait PasskeyGatewayTests
             $this->passkeyIdentity(),
             $this->passkeyBinding(),
             $credentials['requested'],
+            $credentials['other'],
             $credentials['respond'],
             $this->passkeyClient(),
         );
