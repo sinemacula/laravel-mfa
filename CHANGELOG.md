@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/sinemacula/laravel-mfa/compare/v0.3.0...v0.4.0) (2026-12-02)
+
+
+### Features
+
+* let the passkey gateway name the credential a response is from ([#263](https://github.com/sinemacula/laravel-mfa/issues/263)) ([368ec5c](https://github.com/sinemacula/laravel-mfa/commit/368ec5cd0a3cb084faef83a8fd4aad3f463836ea))
+
 ## [0.3.0](https://github.com/sinemacula/laravel-mfa/compare/v0.2.0...v0.3.0) (2026-12-02)
 
 
