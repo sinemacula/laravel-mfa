@@ -241,7 +241,7 @@ final class AnyPasskeyChallengeRequestsTest extends TestCase
 
         $factor = $this->passkeyFactor($this->user);
 
-        $this->mfa()->verify(Callers::current(), Submission::passkeyAssertion(['id' => self::UNKNOWN]));
+        $this->mfa()->verify(Callers::current(), Submission::passkeyAssertion(['credential' => ['id' => self::UNKNOWN]]));
 
         self::assertSame(FailureReason::LOCKED, $this->mfa()->requestAssertion(Callers::current(), $factor->id)->reason);
         self::assertSame(FailureReason::LOCKED, $this->mfa()->requestPasskeyAssertion(Callers::current())->reason);

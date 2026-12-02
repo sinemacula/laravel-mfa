@@ -115,8 +115,9 @@ package's side of them in its [Further factors][auth-further-factors] guide.
 - `PasskeyGateway` is bound to `Passkeys\UnavailablePasskeyGateway`: no passkey is registered, verifying is refused with
 an `OperationRefusedException` that counts nothing, and starting a ceremony is a `LogicException`. A gateway keeps the
 allowlist it issued with the challenge, and an assertion from a credential outside it never verifies, whatever list
-verification is given. The configuration check refuses an application that enables `passkey` while it is bound (see
-[Passkeys](passkeys.md)).
+verification is given. `credentialIdOf()` reads the credential a response names in the gateway's own format, as
+`credentialIds()` lists it, without verifying or ending the ceremony; the default reads none. The configuration check
+refuses an application that enables `passkey` while it is bound (see [Passkeys](passkeys.md)).
 - `LastFactorPolicy` is bound to `Lifecycle\RequiredFactorPolicy`: while the bound `IdentityRequirement`, the active
   tenant's `TenantRequirement`, or any configured application set to `always`, requires a factor, the last factor some
   configured application accepts (confirmed, not disabled at the ceiling, of a type an application enables) may not be
@@ -160,7 +161,7 @@ verification is given. The configuration check refuses an application that enabl
 | `PendingCompletion`      | Receives a successful verification on a pending session                      | [Satisfying the pending session][auth-pending]                       |
 | `StepUp`                 | Receives a successful verification or enrolment on an active session         | [Its step-up][auth-proofs]                                           |
 | `ChallengeGateway`       | Sends and checks a delivered factor's codes as bound challenges              | [Its `mfa` challenges][auth-codes]                                   |
-| `PasskeyGateway`         | Lists passkeys, and requests and verifies assertions for allowed ones        | [Its WebAuthn credentials and ceremonies][auth-passkeys]             |
+| `PasskeyGateway`         | Lists passkeys, runs their assertions and names the one a response is from   | [Its WebAuthn credentials and ceremonies][auth-passkeys]             |
 | `SessionRevoker`         | Ends the identity's other sessions, or all of them, inside a factor change   | [Logging out everywhere, optionally but the current][auth-lifecycle] |
 | `FactorChangeGate`       | Whether an active session may change the identity's factors now              | [Its factor-change gate][auth-proofs]                                |
 | `SessionTransition`      | Judges the current session again after a factor change                       | [Judging a session after a factor change][auth-lifecycle]            |

@@ -40,13 +40,19 @@ final class AllowlistPasskeyGatewayKit extends TestCase
     /** @var bool Whether the gateway verifies a valid response at all. */
     public bool $verifies = true;
 
+    /** @var ?string Named by every response instead of its own credential. */
+    public ?string $names = null;
+
+    /** @var bool Whether naming a response's credential ends its ceremony. */
+    public bool $namingEndsCeremony = false;
+
     /**
      * @return \SineMacula\Laravel\Mfa\Contracts\PasskeyGateway
      */
     #[\Override]
     protected function passkeyGateway(): PasskeyGateway
     {
-        return new CeremonyPasskeyGateway([self::REQUESTED, self::OTHER], $this->keepsAllowlist, $this->verifies);
+        return new CeremonyPasskeyGateway([self::REQUESTED, self::OTHER], $this->keepsAllowlist, $this->verifies, $this->names, $this->namingEndsCeremony);
     }
 
     /**
@@ -73,7 +79,7 @@ final class AllowlistPasskeyGatewayKit extends TestCase
     #[\Override]
     protected function passkeyCredentialsToAssert(): array
     {
-        $respond = static fn (string $credential, array $options): array => ['id' => $credential, 'challenge' => $options['challenge'] ?? null];
+        $respond = static fn (string $credential, array $options): array => ['challenge' => $options['challenge'] ?? null, 'credential' => ['id' => $credential]];
 
         return ['requested' => self::REQUESTED, 'other' => self::OTHER, 'respond' => $respond];
     }

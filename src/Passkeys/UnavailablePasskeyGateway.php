@@ -58,6 +58,16 @@ final readonly class UnavailablePasskeyGateway implements PasskeyGateway
     }
 
     /**
+     * @param  array<string, mixed>  $response
+     * @return null
+     */
+    #[\Override]
+    public function credentialIdOf(#[\SensitiveParameter] array $response): null
+    {
+        return null;
+    }
+
+    /**
      * Refused without counting: nobody tried a wrong assertion.
      *
      * @param  \SineMacula\Laravel\Mfa\Contracts\MultiFactorAuthenticatable  $identity

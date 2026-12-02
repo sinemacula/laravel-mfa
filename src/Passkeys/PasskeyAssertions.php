@@ -115,20 +115,22 @@ final readonly class PasskeyAssertions
     }
 
     /**
-     * The id of the identity's factor whose credential the response names, or
-     * `null`; only a route to the factor, which the check proves.
+     * The id of the identity's factor whose credential the gateway reads the
+     * response as naming, or `null`; only a route to the factor, which the
+     * check proves.
      *
      * @param  \SineMacula\Laravel\Mfa\Contracts\MultiFactorAuthenticatable  $identity
      * @param  array<string, mixed>  $response
      * @return ?string
      *
+     * @throws \Illuminate\Contracts\Container\BindingResolutionException
      * @throws \SineMacula\Laravel\Mfa\Exceptions\UnsupportedIdentifierException
      */
     public function answeringFactor(MultiFactorAuthenticatable $identity, #[\SensitiveParameter] array $response): ?string
     {
-        $id = $response['id'] ?? null;
+        $id = $this->gateway()->credentialIdOf($response);
 
-        if (!is_string($id) || !CredentialId::isCanonical($id) || (array_key_exists('rawId', $response) && $response['rawId'] !== $id)) {
+        if ($id === null || !CredentialId::isCanonical($id)) {
             return null;
         }
 

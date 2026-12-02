@@ -661,7 +661,7 @@ trait FlowCatalog
         $this->enablePasskeys();
         $this->passkeyFactor($user);
 
-        $submission = Submission::passkeyAssertion(['id' => self::CREDENTIAL]);
+        $submission = Submission::passkeyAssertion(['credential' => ['id' => self::CREDENTIAL]]);
 
         return static fn (): bool => Mfa::verify(Callers::current(), $submission)->isVerified();
     }
@@ -679,7 +679,7 @@ trait FlowCatalog
         $this->enablePasskeys();
         $this->passkeyFactor($user);
 
-        $submission = Submission::passkeyAssertion(['id' => self::FOREIGN_CREDENTIAL]);
+        $submission = Submission::passkeyAssertion(['credential' => ['id' => self::FOREIGN_CREDENTIAL]]);
 
         return static fn (): bool => !Mfa::verify(Callers::current(), $submission)->isVerified();
     }

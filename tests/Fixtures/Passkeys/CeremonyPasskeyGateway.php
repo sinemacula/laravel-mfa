@@ -16,7 +16,8 @@ use SineMacula\Laravel\Mfa\Proofs\ProofBinding;
 /**
  * Refuses an empty allowlist, issues a fresh challenge per request and verifies
  * a response only to the binding's latest one, once, from a credential allowed
- * at verification and, when it keeps it, by the request.
+ * at verification and, when it keeps it, by the request. A response is
+ * `{challenge, credential: {id}}`.
  *
  * @author      Ben Carey <bdmc@sinemacula.co.uk>
  * @copyright   2026 Sine Macula Limited
@@ -35,6 +36,8 @@ final class CeremonyPasskeyGateway implements PasskeyGateway
      * @param  list<string>  $registered
      * @param  bool  $keepsAllowlist
      * @param  bool  $verifies
+     * @param  ?string  $names
+     * @param  bool  $namingEndsCeremony
      */
     public function __construct(
 
@@ -46,6 +49,12 @@ final class CeremonyPasskeyGateway implements PasskeyGateway
 
         /** Whether a valid response verifies at all. */
         private readonly bool $verifies = true,
+
+        /** Named by every response instead of its own credential. */
+        private readonly ?string $names = null,
+
+        /** Whether naming a response's credential ends its ceremony, as it must not. */
+        private readonly bool $namingEndsCeremony = false,
     ) {}
 
     /**
@@ -90,6 +99,20 @@ final class CeremonyPasskeyGateway implements PasskeyGateway
     }
 
     /**
+     * @param  array<string, mixed>  $response
+     * @return ?string
+     */
+    #[\Override]
+    public function credentialIdOf(#[\SensitiveParameter] array $response): ?string
+    {
+        if ($this->namingEndsCeremony) {
+            $this->ceremonies = [];
+        }
+
+        return $this->names ?? self::credentialOf($response);
+    }
+
+    /**
      * @param  \SineMacula\Laravel\Mfa\Contracts\MultiFactorAuthenticatable  $identity
      * @param  \SineMacula\Laravel\Mfa\Proofs\ProofBinding  $binding
      * @param  list<string>  $credentialIds
@@ -106,18 +129,30 @@ final class CeremonyPasskeyGateway implements PasskeyGateway
         ClientContext $client,
     ): FailureReason|PasskeyAssertion {
         $ceremony = $this->ceremonies[self::key($binding)] ?? null;
-        $id       = $response['id']                        ?? null;
+        $id       = self::credentialOf($response);
 
         unset($this->ceremonies[self::key($binding)]);
 
         $valid = $this->verifies
             && $ceremony !== null
             && ($response['challenge'] ?? null) === $ceremony['challenge']
-            && is_string($id)
+            && $id !== null
             && in_array($id, $credentialIds, true)
             && (!$this->keepsAllowlist || in_array($id, $ceremony['allowed'], true));
 
         return $valid ? new PasskeyAssertion($id, new ObservedProperties(userPresence: true)) : FailureReason::INVALID_CODE;
+    }
+
+    /**
+     * @param  array<string, mixed>  $response
+     * @return ?string
+     */
+    private static function credentialOf(array $response): ?string
+    {
+        $credential = $response['credential'] ?? null;
+        $id         = is_array($credential) ? ($credential['id'] ?? null) : null;
+
+        return is_string($id) ? $id : null;
     }
 
     /**

@@ -7,6 +7,7 @@ namespace Tests\Unit\Testing\Seams;
 use PHPUnit\Framework\AssertionFailedError;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\CoversTrait;
+use PHPUnit\Framework\Attributes\DataProvider;
 use SineMacula\Laravel\Mfa\Assurance\ObservedProperties;
 use SineMacula\Laravel\Mfa\Context\ClientContext;
 use SineMacula\Laravel\Mfa\Contracts\MultiFactorAuthenticatable;
@@ -189,6 +190,75 @@ final class PasskeyGatewayContractTest extends TestCase
         $this->expectExceptionMessage('An assertion from the credential the request allowed must verify, or the check below proves nothing.');
 
         $kit->testPasskeyGatewayNeverVerifiesACredentialTheRequestDidNotAllow();
+    }
+
+    /**
+     * @return void
+     */
+    public function testAcceptsAGatewayThatNamesTheCredentialAResponseIsFrom(): void
+    {
+        $kit = new AllowlistPasskeyGatewayKit('kit');
+
+        $kit->testPasskeyGatewayNamesTheCredentialAResponseIsFrom();
+        $kit->testPasskeyGatewayNamesNoCredentialForAnEmptyResponse();
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideCredentialsNamedForEveryResponse(): iterable
+    {
+        yield 'the requested credential' => ['Y3JlZGVudGlhbC1vbmU'];
+        yield 'the other credential' => ['Y3JlZGVudGlhbC10d28'];
+    }
+
+    /**
+     * Whichever credential answered.
+     *
+     * @param  string  $names
+     * @return void
+     */
+    #[DataProvider('provideCredentialsNamedForEveryResponse')]
+    public function testRejectsAGatewayThatNamesOneCredentialForEveryResponse(string $names): void
+    {
+        $kit = new AllowlistPasskeyGatewayKit('kit');
+
+        $kit->names = $names;
+
+        $this->expectException(AssertionFailedError::class);
+        $this->expectExceptionMessage('A response must name the credential it is from.');
+
+        $kit->testPasskeyGatewayNamesTheCredentialAResponseIsFrom();
+    }
+
+    /**
+     * @return void
+     */
+    public function testRejectsAGatewayThatNamesACredentialForAnEmptyResponse(): void
+    {
+        $kit = new AllowlistPasskeyGatewayKit('kit');
+
+        $kit->names = 'Y3JlZGVudGlhbC1vbmU';
+
+        $this->expectException(AssertionFailedError::class);
+        $this->expectExceptionMessage('An empty response must name no credential.');
+
+        $kit->testPasskeyGatewayNamesNoCredentialForAnEmptyResponse();
+    }
+
+    /**
+     * @return void
+     */
+    public function testRejectsAGatewayWhoseNamingEndsTheCeremony(): void
+    {
+        $kit = new AllowlistPasskeyGatewayKit('kit');
+
+        $kit->namingEndsCeremony = true;
+
+        $this->expectException(AssertionFailedError::class);
+        $this->expectExceptionMessage('Naming the credential must leave the response to verify.');
+
+        $kit->testPasskeyGatewayNamesTheCredentialAResponseIsFrom();
     }
 
     /**

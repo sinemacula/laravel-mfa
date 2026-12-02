@@ -15,8 +15,9 @@ use SineMacula\Laravel\Mfa\Proofs\ProofBinding;
 
 /**
  * What every `PasskeyGateway` must guarantee: an unavailable gateway lists no
- * passkeys, neither an empty allowlist nor an empty response verifies, and a
- * credential the request did not allow never does.
+ * passkeys, neither an empty allowlist nor an empty response verifies, a
+ * credential the request did not allow never does, and a response names the
+ * credential it is from without ending its ceremony.
  *
  * @author      Ben Carey <bdmc@sinemacula.co.uk>
  * @copyright   2026 Sine Macula Limited
@@ -122,6 +123,50 @@ final class PasskeyGatewayContract
         self::assertDoesNotVerify(
             static fn () => $gateway->verifyAssertion($identity, $binding, [$other], $respond($other, $options), $client),
             'An assertion from a credential the request did not allow must never verify.',
+        );
+    }
+
+    /**
+     * @param  \SineMacula\Laravel\Mfa\Contracts\PasskeyGateway  $gateway
+     * @return void
+     */
+    public static function assertAnEmptyResponseNamesNoCredential(PasskeyGateway $gateway): void
+    {
+        Assert::assertNull($gateway->credentialIdOf([]), 'An empty response must name no credential.');
+    }
+
+    /**
+     * A ceremony allows both credentials: `$respond`'s response as either names
+     * it, and the one from `$requested` still verifies afterwards.
+     *
+     * @param  \SineMacula\Laravel\Mfa\Contracts\PasskeyGateway  $gateway
+     * @param  \SineMacula\Laravel\Mfa\Contracts\MultiFactorAuthenticatable  $identity
+     * @param  \SineMacula\Laravel\Mfa\Proofs\ProofBinding  $binding
+     * @param  string  $requested
+     * @param  string  $other
+     * @param  \Closure(string, array<string, mixed>): array<string, mixed>  $respond
+     * @param  \SineMacula\Laravel\Mfa\Context\ClientContext  $client
+     * @return void
+     */
+    public static function assertAResponseNamesItsCredentialWithoutEndingTheCeremony(
+        PasskeyGateway $gateway,
+        MultiFactorAuthenticatable $identity,
+        ProofBinding $binding,
+        string $requested,
+        string $other,
+        \Closure $respond,
+        ClientContext $client,
+    ): void {
+        $options  = $gateway->requestAssertion($identity, $binding, [$requested, $other], $client);
+        $response = $respond($requested, $options);
+
+        Assert::assertSame($other, $gateway->credentialIdOf($respond($other, $options)), 'A response must name the credential it is from.');
+        Assert::assertSame($requested, $gateway->credentialIdOf($response), 'A response must name the credential it is from.');
+
+        Assert::assertInstanceOf(
+            PasskeyAssertion::class,
+            $gateway->verifyAssertion($identity, $binding, [$requested, $other], $response, $client),
+            'Naming the credential must leave the response to verify.',
         );
     }
 
