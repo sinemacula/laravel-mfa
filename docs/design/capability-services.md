@@ -46,7 +46,7 @@ their reason.
   request; the others are the route gate, factor route binding and the sign-in listeners, through
   `Proofs\SignInApplication`. A caller that is nobody gets what it always has: no setup, no factors, no proofs, and
   nothing written or dispatched. The caller is trusted input, and `Context\CallerContextResolver` decides whether it is
-  served: a person, and a pending session only for the actions it allows.
+  served: a person, and a pending session only for the actions it allows, refusing any other as `action_not_allowed`.
 - A factor runs through the driver of its type, resolved by `Drivers\DriverResolver` from the `mfa` manager the
   container holds. Recovery codes are not a factor and have no driver. A factor is only looked up within the caller's
   identity (`Factors\OperationGuard`).

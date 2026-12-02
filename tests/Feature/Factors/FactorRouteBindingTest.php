@@ -223,7 +223,7 @@ final class FactorRouteBindingTest extends TestCase
 
         $this->pendingSession($pending, actions: [PendingAction::LIST_FACTORS]);
 
-        $this->postJson('factors/' . $factor->id . '/verify')->assertOk()->assertSee(FailureReason::NOT_FOUND->value);
+        $this->postJson('factors/' . $factor->id . '/verify')->assertOk()->assertSee(FailureReason::ACTION_NOT_ALLOWED->value);
 
         $this->pendingSession($pending);
 

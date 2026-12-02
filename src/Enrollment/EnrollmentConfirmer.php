@@ -121,11 +121,11 @@ final readonly class EnrollmentConfirmer
      */
     public function confirm(CallerContext $context, #[\SensitiveParameter] RevealedSecret|string $grant, #[\SensitiveParameter] string $code): EnrollmentConfirmation
     {
-        $caller  = $this->callers->resolve($context, PendingAction::CONFIRM_BOOTSTRAP_ENROLLMENT);
-        $binding = $caller === null ? null : $this->callers->binding($caller, Purpose::ENROLLMENT);
+        $caller  = $this->callers->serve($context, PendingAction::CONFIRM_BOOTSTRAP_ENROLLMENT);
+        $binding = $caller instanceof Caller ? $this->callers->binding($caller, Purpose::ENROLLMENT) : null;
 
-        if ($caller === null || $binding === null) {
-            return EnrollmentConfirmation::failed(FailureReason::NOT_FOUND);
+        if (!$caller instanceof Caller || $binding === null) {
+            return EnrollmentConfirmation::failed($caller instanceof FailureReason ? $caller : FailureReason::NOT_FOUND);
         }
 
         return $this->attempt($caller, $binding, EnrollmentGrant::hash($grant), $code);
@@ -155,8 +155,7 @@ final readonly class EnrollmentConfirmer
                         new (ConfiguredModels::factor($this->config)),
                         function (Collection $factors) use ($caller, $binding, $grantHash, $code, &$summary): EnrollmentConfirmation {
 
-                            $current = $this->callers->still($caller, PendingAction::CONFIRM_BOOTSTRAP_ENROLLMENT, $binding)
-                                ?? throw new SignInChangedException('The sign-in changed before the identity\'s lock was held.');
+                            $current = $this->callers->stillServed($caller, PendingAction::CONFIRM_BOOTSTRAP_ENROLLMENT, $binding);
 
                             return $this->underLock($current, $binding, $grantHash, $code, $factors, $summary);
                         },
@@ -165,8 +164,8 @@ final readonly class EnrollmentConfirmer
                     return self::attemptOutcome($settled);
                 },
             );
-        } catch (SignInChangedException) {
-            return EnrollmentConfirmation::failed(FailureReason::NOT_FOUND);
+        } catch (SignInChangedException $exception) {
+            return EnrollmentConfirmation::failed($exception->reason);
         } catch (RefusedUnderLockException $exception) {
             return $this->failed($caller, $binding, $summary, $exception->refusal->reason, $exception->challengeId);
         }

@@ -96,10 +96,10 @@ final readonly class VerificationService
      */
     public function verify(CallerContext $context, #[\SensitiveParameter] Submission $submission, ?Purpose $purpose = null): VerificationResult
     {
-        $caller = $this->callers->resolve($context, PendingAction::VERIFY);
+        $caller = $this->callers->serve($context, PendingAction::VERIFY);
 
-        if ($caller === null) {
-            return VerificationResult::failed(FailureReason::NOT_FOUND, 'The caller is nobody this verifies for.');
+        if ($caller instanceof FailureReason) {
+            return VerificationResult::failed($caller, 'The caller is not served for this verification.');
         }
 
         $allowed = PurposeRule::resolve($caller, $purpose);
@@ -235,8 +235,8 @@ final readonly class VerificationService
                     return self::attemptOutcome($settled);
                 },
             );
-        } catch (SignInChangedException) {
-            return VerificationResult::failed(FailureReason::NOT_FOUND, 'The sign-in the verification was made for is no longer the caller\'s.');
+        } catch (SignInChangedException $exception) {
+            return VerificationResult::failed($exception->reason, 'The sign-in the verification was made for changed.');
         } catch (RefusedUnderLockException $exception) {
             return CheckOutcome::refused($exception->refusal->reason, $exception->refusal->getMessage(), challengeId: $exception->challengeId);
         }
@@ -268,8 +268,7 @@ final readonly class VerificationService
 
         $settle = function (Collection $factors) use ($submission, $served, $binding, $factor, $driver): CheckOutcome|VerificationResult {
 
-            $caller = $this->callers->still($served, PendingAction::VERIFY, $binding)
-                ?? throw new SignInChangedException('The sign-in changed before the identity\'s lock was held.');
+            $caller = $this->callers->stillServed($served, PendingAction::VERIFY, $binding);
 
             return RefusedUnderLockException::carrying(function () use ($submission, $caller, $binding, $factor, $driver, $factors): CheckOutcome|VerificationResult {
 

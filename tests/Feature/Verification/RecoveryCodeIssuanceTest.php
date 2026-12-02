@@ -220,7 +220,7 @@ final class RecoveryCodeIssuanceTest extends TestCase
 
         $this->pendingSession($user, Requirement::none(), [PendingAction::LIST_FACTORS, PendingAction::SEND_CODE, PendingAction::VERIFY]);
 
-        self::assertSame(FailureReason::NOT_FOUND, $this->mfa()->generateRecoveryCodes(Callers::current())->reason);
+        self::assertSame(FailureReason::ACTION_NOT_ALLOWED, $this->mfa()->generateRecoveryCodes(Callers::current())->reason);
         self::assertSame(0, RecoveryCode::query()->count());
     }
 

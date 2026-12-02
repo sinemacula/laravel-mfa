@@ -34,6 +34,7 @@ final class FailureReasonTest extends TestCase
             'TYPE_NOT_ENABLED'                  => 'type_not_enabled',
             'NO_FACTOR'                         => 'no_factor',
             'NOT_FOUND'                         => 'not_found',
+            'ACTION_NOT_ALLOWED'                => 'action_not_allowed',
             'SENDING_CAPPED'                    => 'sending_capped',
             'MFA_ENROLLMENT_REQUIRED'           => 'mfa_enrollment_required',
             'IDENTITY_INACTIVE'                 => 'identity_inactive',

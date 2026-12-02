@@ -63,7 +63,7 @@ it.
 With no sign-in there is nothing to bind to, so nothing is sent and nothing is verified. Under the identity's lock the
 caller and the binding are resolved again and compared; a difference is refused as `not_found`, counting and reporting
 nothing. A pending session is read again there through the bound `PendingSessionResolver`'s `revalidate()`, and one
-that no longer stands is refused as `not_found` too.
+that no longer stands is refused as `not_found` too, and one that no longer allows the action as `action_not_allowed`.
 
 ### Before the sign-in exists
 
@@ -166,24 +166,25 @@ through `reference()`: `dump()`, `dd()`, `print_r()`, `var_dump()`, `var_export(
 
 ## Failure reasons
 
-| Case                                             | Reason             | `VerificationFailed` | Counted     |
-|--------------------------------------------------|--------------------|----------------------|-------------|
-| Nobody served, action not allowed, no sign-in    | `not_found`        | none                 | no          |
-| The sign-in changed under the lock               | `not_found`        | none                 | no          |
-| Factor missing, foreign or removed under the lock| `not_found`        | no factor or type    | no          |
-| A submission its factor does not take            | `not_found`        | yes                  | no          |
-| Inactive identity                                | `identity_inactive`| yes                  | no          |
-| Pending factor                                   | `not_confirmed`    | yes                  | no          |
-| Type or recovery codes off                       | `type_not_enabled` | yes                  | no          |
-| Not accepted after the first factor              | `not_accepted`     | yes                  | no          |
-| A purpose refused, or a recovery code's enrolment| `not_accepted`     | yes                  | no          |
-| Lockout or address throttle                      | `locked`           | yes                  | no          |
-| Recovery code with no confirmed factor           | `no_factor`        | yes                  | no          |
-| Wrong code or assertion                          | `invalid_code`     | yes                  | yes         |
-| Expired or spent code, attempts used up          | `expired`          | yes                  | yes         |
-| Replayed code, TOTP step or assertion            | `replayed`         | yes                  | yes         |
-| Unknown or foreign challenge                     | `not_found`        | yes                  | yes         |
-| A seam's refusal                                 | the seam's reason  | yes                  | rolled back |
+| Case                                              | Reason               | `VerificationFailed` | Counted     |
+|---------------------------------------------------|----------------------|----------------------|-------------|
+| Nobody served, no sign-in                         | `not_found`          | none                 | no          |
+| The sign-in changed under the lock                | `not_found`          | none                 | no          |
+| A pending session not allowing it, or no longer   | `action_not_allowed` | none                 | no          |
+| Factor missing, foreign or removed under the lock | `not_found`          | no factor or type    | no          |
+| A submission its factor does not take             | `not_found`          | yes                  | no          |
+| Inactive identity                                 | `identity_inactive`  | yes                  | no          |
+| Pending factor                                    | `not_confirmed`      | yes                  | no          |
+| Type or recovery codes off                        | `type_not_enabled`   | yes                  | no          |
+| Not accepted after the first factor               | `not_accepted`       | yes                  | no          |
+| A purpose refused, or a recovery code's enrolment | `not_accepted`       | yes                  | no          |
+| Lockout or address throttle                       | `locked`             | yes                  | no          |
+| Recovery code with no confirmed factor            | `no_factor`          | yes                  | no          |
+| Wrong code or assertion                           | `invalid_code`       | yes                  | yes         |
+| Expired or spent code, attempts used up           | `expired`            | yes                  | yes         |
+| Replayed code, TOTP step or assertion             | `replayed`           | yes                  | yes         |
+| Unknown or foreign challenge                      | `not_found`          | yes                  | yes         |
+| A seam's refusal                                  | the seam's reason    | yes                  | rolled back |
 
 Confirming an enrolment reports the same way, with its own reasons and its own cap (see [Enrolment](enrollment.md)).
 

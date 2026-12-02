@@ -125,8 +125,11 @@ final readonly class PasskeyChangeGate
             $this->factorModel(),
             function (Collection $factors) use ($served, $binding, $minimumSeconds): CarbonImmutable {
 
-                $current = $this->callers->still($served, PendingAction::CONFIRM_BOOTSTRAP_ENROLLMENT, $binding)
-                    ?? throw new OperationRefusedException(FailureReason::NOT_FOUND, 'The sign-in the registration would be made on is no longer the caller\'s.');
+                $current = $this->callers->still($served, PendingAction::CONFIRM_BOOTSTRAP_ENROLLMENT, $binding);
+
+                if ($current instanceof FailureReason) {
+                    throw new OperationRefusedException($current, 'The sign-in the registration would be made on changed.');
+                }
 
                 $this->container->make(OperationGuard::class)->identity($current->identity);
                 $this->assertNotLockedOut($current->identity);
@@ -242,8 +245,8 @@ final readonly class PasskeyChangeGate
     {
         $caller = $this->callers->still($served, PendingAction::CONFIRM_BOOTSTRAP_ENROLLMENT, $registration->binding);
 
-        if ($caller === null) {
-            throw new OperationRefusedException(FailureReason::NOT_FOUND, 'The sign-in the registration was made on is no longer the caller\'s.');
+        if ($caller instanceof FailureReason) {
+            throw new OperationRefusedException($caller, 'The sign-in the registration was made on changed.');
         }
 
         $identity = $caller->identity;
@@ -314,8 +317,8 @@ final readonly class PasskeyChangeGate
     {
         $caller = $this->callers->still($served, null, $binding);
 
-        if ($caller === null) {
-            throw new OperationRefusedException(FailureReason::NOT_FOUND, 'The sign-in changed before the identity\'s lock was held.');
+        if ($caller instanceof FailureReason) {
+            throw new OperationRefusedException($caller, 'The sign-in changed before the identity\'s lock was held.');
         }
 
         $identity    = $caller->identity;
@@ -461,9 +464,11 @@ final readonly class PasskeyChangeGate
      */
     private function caller(CallerContext $context, ?PendingAction $action): Caller
     {
-        $caller = $this->callers->resolve($context, $action);
+        $caller = $this->callers->serve($context, $action);
 
-        OperationRefusedException::unless($caller !== null, FailureReason::NOT_FOUND, 'The caller is not served for this change.');
+        if ($caller instanceof FailureReason) {
+            throw new OperationRefusedException($caller, 'The caller is not served for this change.');
+        }
 
         return $caller;
     }

@@ -112,11 +112,11 @@ final readonly class EnrollmentStarter
      */
     public function start(CallerContext $context, #[\SensitiveParameter] EnrollmentRequest $request): EnrollmentStart
     {
-        $caller  = $this->callers->resolve($context, PendingAction::START_BOOTSTRAP_ENROLLMENT);
-        $binding = $caller === null ? null : $this->callers->binding($caller, Purpose::ENROLLMENT);
+        $caller  = $this->callers->serve($context, PendingAction::START_BOOTSTRAP_ENROLLMENT);
+        $binding = $caller instanceof Caller ? $this->callers->binding($caller, Purpose::ENROLLMENT) : null;
 
-        if ($caller === null || $binding === null) {
-            return EnrollmentStart::refused(FailureReason::NOT_FOUND);
+        if (!$caller instanceof Caller || $binding === null) {
+            return EnrollmentStart::refused($caller instanceof FailureReason ? $caller : FailureReason::NOT_FOUND);
         }
 
         try {
@@ -163,8 +163,7 @@ final readonly class EnrollmentStarter
                         $this->factorModel(),
                         function (Collection $factors) use ($caller, $binding, $request, $driver, $destination): EnrollmentStart {
 
-                            $current = $this->callers->still($caller, PendingAction::START_BOOTSTRAP_ENROLLMENT, $binding)
-                                ?? throw new SignInChangedException('The sign-in changed before the identity\'s lock was held.');
+                            $current = $this->callers->stillServed($caller, PendingAction::START_BOOTSTRAP_ENROLLMENT, $binding);
 
                             return $this->underLock($current, $binding, $request, $driver, $destination, $factors);
                         },
@@ -173,7 +172,9 @@ final readonly class EnrollmentStarter
                     return AttemptOutcome::uncounted();
                 },
             );
-        } catch (CodeNotSentException|RefusedUnderLockException|SignInChangedException $exception) {
+        } catch (SignInChangedException $exception) {
+            return EnrollmentStart::refused($exception->reason);
+        } catch (CodeNotSentException|RefusedUnderLockException $exception) {
             return self::refusalOf($exception);
         }
 
@@ -181,16 +182,14 @@ final readonly class EnrollmentStarter
     }
 
     /**
-     * @param  \RuntimeException  $refusal
+     * @param  \SineMacula\Laravel\Mfa\Exceptions\CodeNotSentException|\SineMacula\Laravel\Mfa\Exceptions\RefusedUnderLockException  $refusal
      * @return \SineMacula\Laravel\Mfa\Enrollment\EnrollmentStart
      */
-    private static function refusalOf(\RuntimeException $refusal): EnrollmentStart
+    private static function refusalOf(CodeNotSentException|RefusedUnderLockException $refusal): EnrollmentStart
     {
-        return match (true) {
-            $refusal instanceof CodeNotSentException      => EnrollmentStart::refused($refusal->result->reason ?? FailureReason::NOT_FOUND, $refusal->result->retryAfter),
-            $refusal instanceof RefusedUnderLockException => EnrollmentStart::refused($refusal->refusal->reason),
-            default                                       => EnrollmentStart::refused(FailureReason::NOT_FOUND),
-        };
+        return $refusal instanceof CodeNotSentException
+            ? EnrollmentStart::refused($refusal->result->reason ?? FailureReason::NOT_FOUND, $refusal->result->retryAfter)
+            : EnrollmentStart::refused($refusal->refusal->reason);
     }
 
     /**

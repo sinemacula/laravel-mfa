@@ -255,8 +255,11 @@ final class RenameAndPreferredFactorServiceTest extends TestCase
 
         $this->pendingSession($user, null, [PendingAction::LIST_FACTORS, PendingAction::VERIFY, PendingAction::START_BOOTSTRAP_ENROLLMENT]);
 
-        self::assertSame(FailureReason::NOT_FOUND, $this->mfa()->renameFactor(Callers::current(), 'any', 'New')->reason);
-        self::assertSame(FailureReason::NOT_FOUND, $this->mfa()->setPreferredFactor(Callers::current(), 'any')->reason);
+        $renamed   = $this->mfa()->renameFactor(Callers::current(), 'any', 'New');
+        $preferred = $this->mfa()->setPreferredFactor(Callers::current(), 'any');
+
+        self::assertSame(FailureReason::ACTION_NOT_ALLOWED, $renamed->reason);
+        self::assertSame(FailureReason::ACTION_NOT_ALLOWED, $preferred->reason);
 
         $this->noPendingSession();
         $this->actingAs(new NonEloquentIdentity(active: false));

@@ -48,15 +48,16 @@ is served, then the identity, the id, whether the factor is confirmed and the la
 session has a sign-in the store knows. Under the lock, on the factors as stored, the checks from the table's second row
 on are made in its order:
 
-| Reason              | When                                                                                  |
-|---------------------|---------------------------------------------------------------------------------------|
-| `not_found`         | Nobody is served, or the session is pending                                           |
-| `not_found`         | The sign-in changed before the lock was held                                          |
-| `identity_inactive` | The identity is not active                                                            |
-| `not_found`         | The id is unknown or someone else's, or the factor came through another application   |
-| `not_confirmed`     | The factor is pending: cancel its enrolment, or let it expire                         |
-| `not_fresh`         | The session is not fresh for `mfa.remove_factor`, or has no sign-in the store knows   |
-| `last_factor`       | The bound `LastFactorPolicy` refuses                                                  |
+| Reason               | When                                                                                |
+|----------------------|-------------------------------------------------------------------------------------|
+| `not_found`          | Nobody is served                                                                    |
+| `action_not_allowed` | The session is pending                                                              |
+| `not_found`          | The sign-in changed before the lock was held                                        |
+| `identity_inactive`  | The identity is not active                                                          |
+| `not_found`          | The id is unknown or someone else's, or the factor came through another application |
+| `not_confirmed`      | The factor is pending: cancel its enrolment, or let it expire                       |
+| `not_fresh`          | The session is not fresh for `mfa.remove_factor`, or has no sign-in the store knows |
+| `last_factor`        | The bound `LastFactorPolicy` refuses                                                |
 
 A factor disabled at the failure ceiling, or of a type the application no longer enables, may still be removed by the
 application that enrolled it.

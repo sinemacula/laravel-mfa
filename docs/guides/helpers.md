@@ -49,9 +49,10 @@ the per-address throttle is not applied.
 
 ## Every helper
 
-A caller holding a pending session is served as that session's identity when its credential allows the action named,
-and otherwise nothing. Any other caller is served as the identity it names, when that is a person. "Active only" serves
-a pending session nothing, and "not read" takes no account of one.
+A caller holding a pending session is served as that session's identity when its credential allows the action named, and
+otherwise nothing: a helper that answers with a reason answers `action_not_allowed`, whatever factor it names. Any other
+caller is served as the identity it names, when that is a person. "Active only" serves a pending session nothing, and
+"not read" takes no account of one.
 
 ### Requirements
 
@@ -153,10 +154,11 @@ if (! $assertion->hasStarted()) {
 return response()->json($assertion->options);
 ```
 
-Nobody served is `not_found`, as on `sendCode()` and `removeFactor()`. `cancelEnrollment()`, `unlockFactor()`,
-`enableFactor()` and `unlockIdentity()` answer a `bool`, having no reason worth telling, though the last three throw
-`Exceptions\OperationRefusedException` with `machine_identity` for a machine identity. `resetIdentity()` and
-`forgetIdentity()` are operator calls, and answer nothing.
+Nobody served is `not_found`, and a pending session that does not allow the action `action_not_allowed`, as on
+`sendCode()` and `removeFactor()`. `cancelEnrollment()`, `unlockFactor()`, `enableFactor()` and `unlockIdentity()`
+answer a `bool`, having no reason worth telling, though the last three throw `Exceptions\OperationRefusedException` with
+`machine_identity` for a machine identity. `resetIdentity()` and `forgetIdentity()` are operator calls, and answer
+nothing.
 
 On `generateRecoveryCodes()`, `requestAssertion()` and `requestPasskeyAssertion()`, an
 `Exceptions\OperationRefusedException` a seam of your own throws is not turned into a value: it is yours, and it

@@ -85,9 +85,9 @@ final readonly class LifecycleService
      */
     public function removeFactor(CallerContext $context, mixed $factorId): FactorRemovalResult
     {
-        $caller = $this->callers->resolve($context, null);
+        $caller = $this->callers->serve($context, null);
 
-        return $caller === null ? FactorRemovalResult::refused(FailureReason::NOT_FOUND) : $this->removeFor($caller, $factorId);
+        return $caller instanceof FailureReason ? FactorRemovalResult::refused($caller) : $this->removeFor($caller, $factorId);
     }
 
     /**
@@ -247,8 +247,8 @@ final readonly class LifecycleService
 
             $caller = $this->callers->still($served, null, $binding);
 
-            if ($caller === null) {
-                throw new OperationRefusedException(FailureReason::NOT_FOUND, 'The sign-in changed before the identity\'s lock was held.');
+            if ($caller instanceof FailureReason) {
+                throw new OperationRefusedException($caller, 'The sign-in changed before the identity\'s lock was held.');
             }
 
             return [$caller->identity, $this->guard->assertRemovable($caller->identity, $application, LockedFactors::withId($factorId, $factors), $factors, $binding->sessionId)];

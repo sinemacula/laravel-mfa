@@ -72,11 +72,11 @@ final readonly class RecoveryCodeIssuance
      */
     public function generate(CallerContext $context): RecoveryCodeGeneration
     {
-        $caller  = $this->callers->resolve($context, null);
-        $binding = $caller === null ? null : $this->callers->binding($caller, Purpose::STEP_UP);
+        $caller  = $this->callers->serve($context, null);
+        $binding = $caller instanceof Caller ? $this->callers->binding($caller, Purpose::STEP_UP) : null;
 
-        if ($caller === null || $binding === null) {
-            return RecoveryCodeGeneration::refused($caller === null ? FailureReason::NOT_FOUND : FailureReason::NOT_FRESH);
+        if (!$caller instanceof Caller || $binding === null) {
+            return RecoveryCodeGeneration::refused($caller instanceof FailureReason ? $caller : FailureReason::NOT_FRESH);
         }
 
         $gate = fn (?Collection $factors) => $this->assertMayIssue($caller, $binding, $factors);
@@ -157,7 +157,7 @@ final readonly class RecoveryCodeIssuance
     {
         $caller = $this->callers->still($served, null, $binding);
 
-        OperationRefusedException::byPackageUnless($caller !== null, FailureReason::NOT_FRESH, 'The session is no longer the one the recovery codes were asked for on.');
+        OperationRefusedException::byPackageUnless($caller instanceof Caller, FailureReason::NOT_FRESH, 'The session is no longer the one the recovery codes were asked for on.');
 
         if ($factors !== null) {
             $this->container->make(FactorChanges::class)->allow($caller->identity, $binding->application, $binding->sessionId, FactorChange::GENERATE_RECOVERY_CODES, $factors);

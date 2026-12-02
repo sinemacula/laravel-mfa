@@ -290,7 +290,7 @@ final class ResendAndCancelEnrollmentServiceTest extends TestCase
 
         $this->pendingSession($user, null, [PendingAction::CONFIRM_BOOTSTRAP_ENROLLMENT, PendingAction::SEND_CODE]);
 
-        self::assertSame(FailureReason::NOT_FOUND, $this->mfa()->resendEnrollmentCode(Callers::current(), $this->grantOf($start))->reason);
+        self::assertSame(FailureReason::ACTION_NOT_ALLOWED, $this->mfa()->resendEnrollmentCode(Callers::current(), $this->grantOf($start))->reason);
 
         $this->pendingSession($user, null, self::BOOTSTRAP_ACTIONS);
 

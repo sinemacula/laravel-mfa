@@ -85,10 +85,10 @@ final readonly class ChallengeRequests
      */
     public function sendCode(CallerContext $context, mixed $factorId, ?Purpose $purpose = null): SendResult
     {
-        $caller = $this->callers->resolve($context, PendingAction::SEND_CODE);
+        $caller = $this->callers->serve($context, PendingAction::SEND_CODE);
 
-        if ($caller === null) {
-            return SendResult::refused(FailureReason::NOT_FOUND);
+        if ($caller instanceof FailureReason) {
+            return SendResult::refused($caller);
         }
 
         $allowed = PurposeRule::resolve($caller, $purpose);
@@ -169,10 +169,10 @@ final readonly class ChallengeRequests
      */
     private function assertionRequest(CallerContext $context, ?Purpose $purpose, \Closure $options): AssertionRequest
     {
-        $caller = $this->callers->resolve($context, PendingAction::VERIFY);
+        $caller = $this->callers->serve($context, PendingAction::VERIFY);
 
-        if ($caller === null) {
-            return AssertionRequest::refused(FailureReason::NOT_FOUND);
+        if ($caller instanceof FailureReason) {
+            return AssertionRequest::refused($caller);
         }
 
         try {
@@ -214,8 +214,11 @@ final readonly class ChallengeRequests
 
                 $result = FactorStateTransaction::forIdentity($caller->identity, $model, function (Collection $factors) use ($caller, $binding, $factor): array {
 
-                    $current = $this->callers->still($caller, PendingAction::VERIFY, $binding)
-                        ?? throw OperationRefusedException::byPackage(FailureReason::NOT_FOUND, 'The sign-in changed before the identity\'s lock was held.');
+                    $current = $this->callers->still($caller, PendingAction::VERIFY, $binding);
+
+                    if ($current instanceof FailureReason) {
+                        throw OperationRefusedException::byPackage($current, 'The sign-in changed before the identity\'s lock was held.');
+                    }
 
                     return $factor === null
                         ? $this->passkeyOptions($current, $binding, $factors)
@@ -346,7 +349,11 @@ final readonly class ChallengeRequests
     {
         $caller = $this->callers->still($served, PendingAction::SEND_CODE, $binding);
 
-        if ($caller === null || $factor === null) {
+        if ($caller instanceof FailureReason) {
+            return SendResult::refused($caller);
+        }
+
+        if ($factor === null) {
             return SendResult::refused(FailureReason::NOT_FOUND);
         }
 

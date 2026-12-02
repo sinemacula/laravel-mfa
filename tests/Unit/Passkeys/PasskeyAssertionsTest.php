@@ -374,7 +374,7 @@ final class PasskeyAssertionsTest extends TestCase
         $refused = $this->requests()->requestAssertion(Callers::current(), $this->passkey->id, Purpose::SIGN_IN);
 
         self::assertFalse($refused->hasStarted());
-        self::assertSame(FailureReason::NOT_FOUND, $refused->reason);
+        self::assertSame(FailureReason::ACTION_NOT_ALLOWED, $refused->reason);
         self::assertSame([], $refused->options);
 
         $this->pending([PendingAction::VERIFY]);

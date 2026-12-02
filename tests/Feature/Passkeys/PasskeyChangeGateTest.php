@@ -452,7 +452,7 @@ final class PasskeyChangeGateTest extends TestCase
 
         $pending = $this->bindingOf($user, Purpose::ENROLLMENT, 'pending-1');
 
-        self::assertSame(FailureReason::NOT_FOUND, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $pending, 0)));
+        self::assertSame(FailureReason::ACTION_NOT_ALLOWED, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $pending, 0)));
     }
 
     /**
@@ -494,7 +494,7 @@ final class PasskeyChangeGateTest extends TestCase
         $this->pending($user, [PendingAction::LIST_FACTORS]);
 
         self::assertSame(
-            FailureReason::NOT_FOUND,
+            FailureReason::ACTION_NOT_ALLOWED,
             $this->refusal(fn () => $this->registrar()->register($user, self::APPLICATION, $this->registration($user, session: 'pending-1'))),
         );
 
@@ -1539,7 +1539,7 @@ final class PasskeyChangeGateTest extends TestCase
 
         $this->pending($user, PendingAction::cases());
 
-        self::assertSame(FailureReason::NOT_FOUND, $this->refusal(function () use ($user): void {
+        self::assertSame(FailureReason::ACTION_NOT_ALLOWED, $this->refusal(function () use ($user): void {
             $this->registrar()->remove($user, self::APPLICATION, self::CREDENTIAL);
         }));
         self::assertTrue(StandInRegistrar::stores($user, self::CREDENTIAL));

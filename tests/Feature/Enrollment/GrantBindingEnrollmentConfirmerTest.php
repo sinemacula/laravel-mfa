@@ -319,7 +319,7 @@ final class GrantBindingEnrollmentConfirmerTest extends TestCase
 
         $this->pendingSession($user, null, [PendingAction::START_BOOTSTRAP_ENROLLMENT]);
 
-        self::assertSame(FailureReason::NOT_FOUND, $this->mfa()->confirmEnrollment(Callers::current(), 'any', '000000')->reason);
+        self::assertSame(FailureReason::ACTION_NOT_ALLOWED, $this->mfa()->confirmEnrollment(Callers::current(), 'any', '000000')->reason);
         self::assertSame([], $this->reported);
     }
 

@@ -120,6 +120,37 @@ final class ChallengeRequestsUnderLockTest extends TestCase
     }
 
     /**
+     * A factor removed before the identity's lock is held is sent nothing.
+     *
+     * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
+     */
+    public function testAFactorGoneUnderTheLockIsSentNothing(): void
+    {
+        $user   = $this->signedInPerson();
+        $factor = $this->emailFactor($user);
+        $states = TableNames::of(TableNames::IDENTITY_STATES);
+        $locked = false;
+
+        Event::listen(QueryExecuted::class, static function (QueryExecuted $query) use ($factor, $states, &$locked): void {
+            if ($locked || !str_starts_with(strtolower($query->sql), 'insert') || !str_contains($query->sql, $states)) {
+                return;
+            }
+
+            $locked = true;
+
+            Factor::query()->whereKey($factor->id)->delete();
+        });
+
+        $result = $this->mfa()->sendCode(Callers::current(), $factor->id);
+
+        self::assertTrue($locked, 'The identity\'s lock was expected to be taken.');
+        self::assertSame(FailureReason::NOT_FOUND, $result->reason);
+        self::assertSame(0, $this->gateway->sends);
+    }
+
+    /**
      * As a refused send, with no code sent.
      *
      * @return void

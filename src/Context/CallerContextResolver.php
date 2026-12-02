@@ -9,8 +9,10 @@ use Illuminate\Contracts\Container\Container;
 use SineMacula\Laravel\Mfa\Contracts\PendingSessionResolver;
 use SineMacula\Laravel\Mfa\Contracts\ProofStore;
 use SineMacula\Laravel\Mfa\Contracts\SubjectTypeResolver;
+use SineMacula\Laravel\Mfa\Enums\FailureReason;
 use SineMacula\Laravel\Mfa\Enums\PendingAction;
 use SineMacula\Laravel\Mfa\Enums\Purpose;
+use SineMacula\Laravel\Mfa\Exceptions\SignInChangedException;
 use SineMacula\Laravel\Mfa\Proofs\ProofBinding;
 use SineMacula\Laravel\Mfa\Proofs\ProofOwner;
 
@@ -46,13 +48,31 @@ final readonly class CallerContextResolver
      */
     public function resolve(CallerContext $context, ?PendingAction $action): ?Caller
     {
+        $served = $this->serve($context, $action);
+
+        return $served instanceof Caller ? $served : null;
+    }
+
+    /**
+     * The caller served, or why not: `action_not_allowed` for a person's
+     * pending session whose credential does not allow the action, otherwise
+     * `not_found`.
+     *
+     * @param  \SineMacula\Laravel\Mfa\Context\CallerContext  $context
+     * @param  ?\SineMacula\Laravel\Mfa\Enums\PendingAction  $action
+     * @return \SineMacula\Laravel\Mfa\Context\Caller|\SineMacula\Laravel\Mfa\Enums\FailureReason
+     *
+     * @throws \Illuminate\Contracts\Container\BindingResolutionException
+     */
+    public function serve(CallerContext $context, ?PendingAction $action): Caller|FailureReason
+    {
         $pending = $context->pending;
 
         if ($pending !== null) {
-            return $action !== null && $pending->allows($action) ? $this->pendingCaller($pending, $context->client) : null;
+            return self::allowed($this->pendingCaller($pending, $context->client), $pending, $action);
         }
 
-        return $this->activeCaller($context);
+        return $this->activeCaller($context) ?? FailureReason::NOT_FOUND;
     }
 
     /**
@@ -110,40 +130,73 @@ final readonly class CallerContextResolver
     }
 
     /**
-     * The caller as it stands now under the identity's lock, or `null` when it
-     * no longer matches the captured binding.
+     * The caller as it stands now under the identity's lock, `not_found` when
+     * it no longer matches the captured binding, or `action_not_allowed` when
+     * its pending session no longer allows the action.
      *
      * @param  \SineMacula\Laravel\Mfa\Context\Caller  $caller
      * @param  ?\SineMacula\Laravel\Mfa\Enums\PendingAction  $action
      * @param  \SineMacula\Laravel\Mfa\Proofs\ProofBinding  $binding
-     * @return ?\SineMacula\Laravel\Mfa\Context\Caller
+     * @return \SineMacula\Laravel\Mfa\Context\Caller|\SineMacula\Laravel\Mfa\Enums\FailureReason
+     *
+     * @phpstan-impure
      *
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      * @throws \InvalidArgumentException
      * @throws \SineMacula\Laravel\Mfa\Exceptions\UnsupportedIdentifierException
      */
-    public function still(Caller $caller, ?PendingAction $action, ProofBinding $binding): ?Caller
+    public function still(Caller $caller, ?PendingAction $action, ProofBinding $binding): Caller|FailureReason
     {
-        $now = $caller->pending === null
-            ? $this->activeCaller(CallerContext::forIdentity($caller->identity, $caller->application, $caller->client))
-            : $this->revalidated($caller->pending, $action, $caller->client);
+        $pending = $caller->pending === null ? null : $this->container->make(PendingSessionResolver::class)->revalidate($caller->pending);
+        $now     = match (true) {
+            $caller->pending === null => $this->activeCaller(CallerContext::forIdentity($caller->identity, $caller->application, $caller->client)),
+            $pending         === null => null,
+            default                   => $this->pendingCaller($pending, $caller->client),
+        };
 
-        return $now !== null && $this->binding($now, $binding->purpose)?->toArray() === $binding->toArray() ? $now : null;
+        if ($now === null || $this->binding($now, $binding->purpose)?->toArray() !== $binding->toArray()) {
+            return FailureReason::NOT_FOUND;
+        }
+
+        return $pending === null ? $now : self::allowed($now, $pending, $action);
     }
 
     /**
-     * @param  \SineMacula\Laravel\Mfa\Context\PendingContext  $pending
+     * As `still()`, throwing the reason the caller is no longer served.
+     *
+     * @param  \SineMacula\Laravel\Mfa\Context\Caller  $caller
      * @param  ?\SineMacula\Laravel\Mfa\Enums\PendingAction  $action
-     * @param  \SineMacula\Laravel\Mfa\Context\ClientContext  $client
-     * @return ?\SineMacula\Laravel\Mfa\Context\Caller
+     * @param  \SineMacula\Laravel\Mfa\Proofs\ProofBinding  $binding
+     * @return \SineMacula\Laravel\Mfa\Context\Caller
      *
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
+     * @throws \InvalidArgumentException
+     * @throws \SineMacula\Laravel\Mfa\Exceptions\SignInChangedException
+     * @throws \SineMacula\Laravel\Mfa\Exceptions\UnsupportedIdentifierException
      */
-    private function revalidated(PendingContext $pending, ?PendingAction $action, ClientContext $client): ?Caller
+    public function stillServed(Caller $caller, ?PendingAction $action, ProofBinding $binding): Caller
     {
-        $now = $this->container->make(PendingSessionResolver::class)->revalidate($pending);
+        $still = $this->still($caller, $action, $binding);
 
-        return $now !== null && $action !== null && $now->allows($action) ? $this->pendingCaller($now, $client) : null;
+        return $still instanceof Caller ? $still : throw new SignInChangedException($still);
+    }
+
+    /**
+     * A person's pending session is refused an action it does not allow, so
+     * that is told apart from serving nobody.
+     *
+     * @param  ?\SineMacula\Laravel\Mfa\Context\Caller  $caller
+     * @param  \SineMacula\Laravel\Mfa\Context\PendingContext  $pending
+     * @param  ?\SineMacula\Laravel\Mfa\Enums\PendingAction  $action
+     * @return \SineMacula\Laravel\Mfa\Context\Caller|\SineMacula\Laravel\Mfa\Enums\FailureReason
+     */
+    private static function allowed(?Caller $caller, PendingContext $pending, ?PendingAction $action): Caller|FailureReason
+    {
+        return match (true) {
+            $caller === null                               => FailureReason::NOT_FOUND,
+            $action === null || !$pending->allows($action) => FailureReason::ACTION_NOT_ALLOWED,
+            default                                        => $caller,
+        };
     }
 
     /**
