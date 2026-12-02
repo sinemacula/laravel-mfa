@@ -32,10 +32,18 @@ through `Contracts\PasskeyGateway` (see `laravel-authentication`'s [Passkeys][au
   `FactorChangeGate` allowing `mfa.add_factor` when the identity has a confirmed factor, or
   `mfa.add_first_additional_factor` when it has none (by default, a fresh step-up, or the first factor proved again
   through the bound `Reauthenticator`: a first factor reauthentication of the current sign-in, under the current
-  verification generation, made in the last five minutes); on a pending session, only the bootstrap path (its
-  credential allows `mfa.confirm_bootstrap_enrollment`, the application allows bootstrap for `passkey`, and the identity
-  has no confirmed factor). Then the application's limits on confirmed factors enrolled through it apply, of the type
-  and in all.
+  verification generation, made in the last five minutes); on a pending session, only the bootstrap path (its credential
+  allows `mfa.confirm_bootstrap_enrollment`, the application allows bootstrap for `passkey`, and the identity has no
+  confirmed factor). Then the application's limits on confirmed factors enrolled through it apply, of the type and in
+  all. An identity locked out after failed attempts is refused (`locked`), as an enrolment's start is.
+- `authorizing($caller, $binding)` makes those checks before the authentication layer issues registration options, so no
+  ceremony starts that registering would refuse and leaves a credential on the authenticator with no factor. It resolves
+  the caller for `mfa.confirm_bootstrap_enrollment`, requires the binding to be its own enrolment binding, and under the
+  identity's factor state lock resolves the caller again and makes the guard, lockout and authority checks, changing no
+  factor, association or proof; taking the lock upserts the identity's state row as any locked check does. It answers
+  when the authority ends, so the options can expire no later, or `null` where registering would associate nothing. The
+  association check needs the credential, so it is made at registering only, and a pass is no promise: registering
+  checks everything again.
 - A credential already associated, with this identity or another, is refused (`credential_associated`): a registration
   is never idempotent. The association table's unique index on the credential's digest enforces it across identities.
 - The locks are taken in one order: the identity's state, then its factors, then the association. `removing()` first
