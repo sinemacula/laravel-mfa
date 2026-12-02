@@ -180,16 +180,15 @@ final readonly class EnrollmentStarter
     }
 
     /**
-     * @param  \RuntimeException  $refusal
+     * @param  \SineMacula\Laravel\Mfa\Exceptions\CodeNotSentException|\SineMacula\Laravel\Mfa\Exceptions\RefusedUnderLockException|\SineMacula\Laravel\Mfa\Exceptions\SignInChangedException  $refusal
      * @return \SineMacula\Laravel\Mfa\Enrollment\EnrollmentStart
      */
-    private static function refusalOf(\RuntimeException $refusal): EnrollmentStart
+    private static function refusalOf(CodeNotSentException|RefusedUnderLockException|SignInChangedException $refusal): EnrollmentStart
     {
         return match (true) {
             $refusal instanceof CodeNotSentException      => EnrollmentStart::refused($refusal->result->reason ?? FailureReason::NOT_FOUND, $refusal->result->retryAfter),
             $refusal instanceof RefusedUnderLockException => EnrollmentStart::refused($refusal->refusal->reason),
-            $refusal instanceof SignInChangedException    => EnrollmentStart::refused($refusal->reason),
-            default                                       => EnrollmentStart::refused(FailureReason::NOT_FOUND),
+            default                                       => EnrollmentStart::refused($refusal->reason),
         };
     }
 

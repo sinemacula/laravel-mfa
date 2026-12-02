@@ -624,6 +624,26 @@ final class GatesEnrollmentStarterTest extends TestCase
     }
 
     /**
+     * Allowed when the caller was read, no longer under the lock.
+     *
+     * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
+     */
+    public function testAStartNoLongerAllowedUnderTheLockStartsNothing(): void
+    {
+        $user   = $this->bootstrapPerson();
+        $caller = Callers::current();
+
+        $this->pendingSession($user, null, [PendingAction::CONFIRM_BOOTSTRAP_ENROLLMENT]);
+        $this->forgetReports();
+
+        self::assertSame(FailureReason::ACTION_NOT_ALLOWED, $this->mfa()->startEnrollment($caller, EnrollmentRequest::totp(self::ACCOUNT))->reason);
+        self::assertSame(0, Enrollment::query()->count());
+        self::assertSame([], $this->reported);
+    }
+
+    /**
      * @return void
      *
      * @throws \Illuminate\Auth\AuthenticationException
