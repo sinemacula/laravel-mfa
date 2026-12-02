@@ -78,6 +78,37 @@ trait PasskeyGatewayTests
     }
 
     /**
+     * @return void
+     */
+    public function testPasskeyGatewayNamesNoCredentialForAnEmptyResponse(): void
+    {
+        PasskeyGatewayContract::assertAnEmptyResponseNamesNoCredential($this->passkeyGateway());
+    }
+
+    /**
+     * @return void
+     */
+    public function testPasskeyGatewayNamesTheCredentialAResponseIsFrom(): void
+    {
+        $credentials = $this->passkeyCredentialsToAssert();
+
+        if ($credentials === null) {
+            PasskeyGatewayContract::assertListsNoPasskeys($this->passkeyGateway(), $this->passkeyIdentity(), $this->passkeyBinding()->application);
+
+            return;
+        }
+
+        PasskeyGatewayContract::assertAResponseNamesItsCredentialWithoutEndingTheCeremony(
+            $this->passkeyGateway(),
+            $this->passkeyIdentity(),
+            $this->passkeyBinding(),
+            $credentials['requested'],
+            $credentials['respond'],
+            $this->passkeyClient(),
+        );
+    }
+
+    /**
      * The client the ceremonies are for; by default an unknown one.
      *
      * @return \SineMacula\Laravel\Mfa\Context\ClientContext
@@ -106,7 +137,8 @@ trait PasskeyGatewayTests
 
     /**
      * Two credentials of the identity and a closure answering the options a
-     * request issued as either, or `null` for a gateway that lists no passkeys.
+     * request issued as either, in the gateway's own response format, or `null`
+     * for a gateway that lists no passkeys.
      *
      * @return ?array{requested: string, other: string, respond: \Closure(string, array<string, mixed>): array<string, mixed>}
      */

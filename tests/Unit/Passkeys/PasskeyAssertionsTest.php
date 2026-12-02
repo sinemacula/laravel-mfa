@@ -154,12 +154,36 @@ final class PasskeyAssertionsTest extends TestCase
             $statements[] = $query;
         });
 
-        self::assertSame($this->passkey->id, $this->assertions()->answeringFactor($this->user, ['id' => self::CREDENTIAL]));
+        self::assertSame($this->passkey->id, $this->assertions()->answeringFactor($this->user, ['credential' => ['id' => self::CREDENTIAL]]));
         self::assertNotSame([], $statements);
 
         foreach ($statements as $statement) {
             self::assertStringNotContainsStringIgnoringCase('for update', $statement);
         }
+    }
+
+    /**
+     * The gateway reads the response; a top-level id it does not read names
+     * nothing.
+     *
+     * @return void
+     *
+     * @throws \Throwable
+     */
+    public function testTheGatewayNamesTheAnsweringFactor(): void
+    {
+        self::assertSame($this->passkey->id, $this->assertions()->answeringFactor($this->user, ['credential' => ['id' => self::CREDENTIAL]]));
+        self::assertNull($this->assertions()->answeringFactor($this->user, ['id' => self::CREDENTIAL]));
+    }
+
+    /**
+     * @return void
+     *
+     * @throws \Throwable
+     */
+    public function testACredentialNamedInAnotherFormFindsNoFactor(): void
+    {
+        self::assertNull($this->assertions()->answeringFactor($this->user, ['credential' => ['id' => self::CREDENTIAL . '=']]));
     }
 
     /**

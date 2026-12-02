@@ -89,7 +89,7 @@ final class AnyPasskeyVerificationServiceTest extends TestCase
 
         $this->mfa()->requestPasskeyAssertion(Callers::current());
 
-        $result = $this->mfa()->verify(Callers::current(), Submission::passkeyAssertion(['id' => self::OTHER, 'rawId' => self::OTHER]));
+        $result = $this->mfa()->verify(Callers::current(), Submission::passkeyAssertion(['credential' => ['id' => self::OTHER]]));
 
         self::assertTrue($result->isVerified());
         self::assertSame($other->id, $result->proof?->reference);
@@ -107,15 +107,13 @@ final class AnyPasskeyVerificationServiceTest extends TestCase
      */
     public static function provideUnknownResponses(): iterable
     {
-        yield 'no credential' => [['type' => 'public-key']];
-        yield 'a credential that is not a string' => [['id' => 7]];
-        yield 'a credential in another form' => [['id' => 'Y3JlZGVudGlhbC1vbmU=']];
-        yield 'a raw id that differs' => [['id' => 'Y3JlZGVudGlhbC1vbmU', 'rawId' => 'Y3JlZGVudGlhbC10d28']];
-        yield 'a credential nobody holds' => [['id' => 'dW5rbm93bi1jcmVkZW50aWFs']];
+        yield 'no credential the gateway reads' => [['id' => 'Y3JlZGVudGlhbC1vbmU', 'rawId' => 'Y3JlZGVudGlhbC1vbmU']];
+        yield 'a credential in another form' => [['credential' => ['id' => 'Y3JlZGVudGlhbC1vbmU=']]];
+        yield 'a credential nobody holds' => [['credential' => ['id' => 'dW5rbm93bi1jcmVkZW50aWFs']]];
     }
 
     /**
-     * Without reaching the gateway or any factor.
+     * Without verifying or reaching any factor.
      *
      * @param  array<string, mixed>  $response
      * @return void
@@ -155,7 +153,7 @@ final class AnyPasskeyVerificationServiceTest extends TestCase
 
         $this->passkeyFactor($other, self::OTHER);
 
-        $result = $this->mfa()->verify(Callers::current(), Submission::passkeyAssertion(['id' => self::OTHER]));
+        $result = $this->mfa()->verify(Callers::current(), Submission::passkeyAssertion(['credential' => ['id' => self::OTHER]]));
 
         self::assertSame(FailureReason::INVALID_CODE, $result->reason);
         self::assertSame([], $this->gateway->verified);
@@ -173,7 +171,7 @@ final class AnyPasskeyVerificationServiceTest extends TestCase
     {
         config()->set('mfa.attempts.failure_ceiling', 1);
 
-        $submission = Submission::passkeyAssertion(['id' => self::UNKNOWN]);
+        $submission = Submission::passkeyAssertion(['credential' => ['id' => self::UNKNOWN]]);
 
         $this->mfa()->verify(Callers::current(), $submission);
 
@@ -192,7 +190,7 @@ final class AnyPasskeyVerificationServiceTest extends TestCase
     {
         $this->container()->instance(ActiveStateResolver::class, new InvertedActiveState);
 
-        $result = $this->mfa()->verify(Callers::current(), Submission::passkeyAssertion(['id' => self::UNKNOWN]));
+        $result = $this->mfa()->verify(Callers::current(), Submission::passkeyAssertion(['credential' => ['id' => self::UNKNOWN]]));
 
         self::assertSame(FailureReason::IDENTITY_INACTIVE, $result->reason);
         self::assertSame(0, IdentityState::query()->count());
@@ -220,7 +218,7 @@ final class AnyPasskeyVerificationServiceTest extends TestCase
 
         $this->gateway->assertion = new PasskeyAssertion(self::OTHER, new ObservedProperties(userPresence: true));
 
-        $result = $this->mfa()->verify(Callers::current(), Submission::passkeyAssertion(['id' => self::OTHER]));
+        $result = $this->mfa()->verify(Callers::current(), Submission::passkeyAssertion(['credential' => ['id' => self::OTHER]]));
 
         self::assertSame([[self::CREDENTIAL]], $this->gateway->requested);
         self::assertSame(FailureReason::INVALID_CODE, $result->reason);
@@ -246,7 +244,7 @@ final class AnyPasskeyVerificationServiceTest extends TestCase
 
         $this->gateway->assertion = new PasskeyAssertion(self::OTHER, new ObservedProperties(userPresence: true));
 
-        $result = $this->mfa()->verify(Callers::current(), Submission::passkeyAssertion(['id' => self::OTHER]));
+        $result = $this->mfa()->verify(Callers::current(), Submission::passkeyAssertion(['credential' => ['id' => self::OTHER]]));
 
         self::assertSame(FailureReason::LOCKED, $result->reason);
         self::assertSame([], $this->gateway->verified);

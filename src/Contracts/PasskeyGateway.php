@@ -52,6 +52,16 @@ interface PasskeyGateway
     public function requestAssertion(MultiFactorAuthenticatable $identity, ProofBinding $binding, #[\SensitiveParameter] array $credentialIds, ClientContext $client): array;
 
     /**
+     * The credential id the response names, as `credentialIds()` lists it, or
+     * `null` when it names none: an unverified route to the factor, read
+     * without verifying or ending the ceremony.
+     *
+     * @param  array<string, mixed>  $response
+     * @return ?string
+     */
+    public function credentialIdOf(#[\SensitiveParameter] array $response): ?string;
+
+    /**
      * An assertion from a credential outside both the issued allowlist and
      * `$credentialIds` fails. A failure (`invalid_code`, `expired`, `replayed`)
      * counts as an attempt; a gateway that cannot verify at all throws, which

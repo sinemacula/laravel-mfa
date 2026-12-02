@@ -192,6 +192,62 @@ final class PasskeyGatewayContractTest extends TestCase
     }
 
     /**
+     * @return void
+     */
+    public function testAcceptsAGatewayThatNamesTheCredentialAResponseIsFrom(): void
+    {
+        $kit = new AllowlistPasskeyGatewayKit('kit');
+
+        $kit->testPasskeyGatewayNamesTheCredentialAResponseIsFrom();
+        $kit->testPasskeyGatewayNamesNoCredentialForAnEmptyResponse();
+    }
+
+    /**
+     * @return void
+     */
+    public function testRejectsAGatewayThatNamesAnotherCredential(): void
+    {
+        $kit = new AllowlistPasskeyGatewayKit('kit');
+
+        $kit->names = 'Y3JlZGVudGlhbC10d28';
+
+        $this->expectException(AssertionFailedError::class);
+        $this->expectExceptionMessage('A response must name the credential it is from.');
+
+        $kit->testPasskeyGatewayNamesTheCredentialAResponseIsFrom();
+    }
+
+    /**
+     * @return void
+     */
+    public function testRejectsAGatewayThatNamesACredentialForAnEmptyResponse(): void
+    {
+        $kit = new AllowlistPasskeyGatewayKit('kit');
+
+        $kit->names = 'Y3JlZGVudGlhbC1vbmU';
+
+        $this->expectException(AssertionFailedError::class);
+        $this->expectExceptionMessage('An empty response must name no credential.');
+
+        $kit->testPasskeyGatewayNamesNoCredentialForAnEmptyResponse();
+    }
+
+    /**
+     * @return void
+     */
+    public function testRejectsAGatewayWhoseNamingEndsTheCeremony(): void
+    {
+        $kit = new AllowlistPasskeyGatewayKit('kit');
+
+        $kit->namingEndsCeremony = true;
+
+        $this->expectException(AssertionFailedError::class);
+        $this->expectExceptionMessage('Naming the credential must leave the response to verify.');
+
+        $kit->testPasskeyGatewayNamesTheCredentialAResponseIsFrom();
+    }
+
+    /**
      * Only a gateway listing no passkeys may give none.
      *
      * @return void

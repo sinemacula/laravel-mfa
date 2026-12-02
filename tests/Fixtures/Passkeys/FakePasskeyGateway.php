@@ -15,7 +15,8 @@ use SineMacula\Laravel\Mfa\Proofs\ProofBinding;
 /**
  * Answers every assertion with the one it is given, for a non-empty allowlist
  * and response and a credential the binding's last request allowed, unless told
- * to skip a check, and keeps what it was asked.
+ * to skip a check, and keeps what it was asked. A response names its credential
+ * as `{credential: {id}}`.
  *
  * @author      Ben Carey <bdmc@sinemacula.co.uk>
  * @copyright   2026 Sine Macula Limited
@@ -115,6 +116,19 @@ final class FakePasskeyGateway implements PasskeyGateway
         $this->issued[self::key($binding)] = $credentialIds;
 
         return ['challenge' => 'fake-challenge', 'session' => $binding->sessionId, 'allowCredentials' => $credentialIds];
+    }
+
+    /**
+     * @param  array<string, mixed>  $response
+     * @return ?string
+     */
+    #[\Override]
+    public function credentialIdOf(#[\SensitiveParameter] array $response): ?string
+    {
+        $credential = $response['credential'] ?? null;
+        $id         = is_array($credential) ? ($credential['id'] ?? null) : null;
+
+        return is_string($id) ? $id : null;
     }
 
     /**

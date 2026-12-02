@@ -79,12 +79,13 @@ through `Contracts\PasskeyGateway` (see `laravel-authentication`'s [Passkeys][au
   and `PasskeyAssertions::options()` itself stays throwing. Verifying is
   `Mfa::verify($caller, Submission::assertion(...))`, an attempt through `Attempts\AttemptService`, so a reason the
   gateway returns counts against the factor and the identity, and an assertion verified for another credential fails as
-  `invalid_code`. `Submission::passkeyAssertion(...)` takes the factor from the response's credential id, canonical and
-  matching any `rawId`, among the caller's associated passkeys, and verifies as that factor; a response naming none of
-  them fails as `invalid_code`, counted against the identity alone, with the identity's failure ceiling applying as it
-  does to a recovery code. The gateway keeps the allowlist it issued, so a credential the request did not allow fails
-  even when it is the factor's own. A gateway that cannot verify at all refuses with an `OperationRefusedException`,
-  which counts nothing. A pending session needs `mfa.verify`.
+  `invalid_code`. `Submission::passkeyAssertion(...)` takes the factor from the credential the gateway's
+  `credentialIdOf()` reads the response as naming, canonical, among the caller's associated passkeys, and verifies as
+  that factor; reading it verifies nothing and leaves the ceremony open, and a response naming none of them fails as
+  `invalid_code`, counted against the identity alone, with the identity's failure ceiling applying as it does to a
+  recovery code. The gateway keeps the allowlist it issued, so a credential the request did not allow fails even when it
+  is the factor's own. A gateway that cannot verify at all refuses with an `OperationRefusedException`, which counts
+  nothing. A pending session needs `mfa.verify`.
 - Starting an enrolment of the `passkey` type is refused as `not_accepted`: only the gate associates one.
 - Under the lock the gate resolves the caller again, so a sign-in that changed is refused (`not_found`). A confirmed
   factor ends a re-enrolment obligation; on the bootstrap path `BootstrapEnrollmentCompleted` is reported, and the proof
@@ -139,7 +140,7 @@ through `Contracts\PasskeyGateway` (see `laravel-authentication`'s [Passkeys][au
 - `tests/Unit/Enrollment/EnrollmentAuthorityTest.php`, `tests/Unit/Lifecycle/RequiredFactorPolicyTest.php`.
 - `tests/Unit/Testing/Seams/PasskeyChangeGateContractTest.php`: the wiring kit an adapter proves itself with.
 - `tests/Unit/Testing/Seams/PasskeyGatewayContractTest.php`: the gateway kit, including the allowlist kept with the
-  challenge.
+  challenge and the credential a response names.
 
 ## Change Triggers
 
