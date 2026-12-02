@@ -333,6 +333,30 @@ final class PasskeyChangeGateTest extends TestCase
     }
 
     /**
+     * A bootstrap authority ends with its pending session.
+     *
+     * @return void
+     *
+     * @throws \Throwable
+     */
+    public function testAuthorizingRefusesAPendingSessionEndingTooSoon(): void
+    {
+        CarbonImmutable::setTestNow('2026-12-01 12:00:00');
+
+        $this->enablePasskeys(['bootstrap' => ['enabled' => true, 'types' => ['passkey']]]);
+
+        $user = $this->signedInPerson();
+        $ends = CarbonImmutable::now()->addSeconds(30);
+
+        $this->pending($user, [PendingAction::CONFIRM_BOOTSTRAP_ENROLLMENT], $ends);
+
+        $binding = $this->bindingOf($user, Purpose::ENROLLMENT, 'pending-1');
+
+        self::assertEquals($ends, $this->gate()->authorizing(Callers::current(), $binding, 29));
+        self::assertSame(FailureReason::NOT_FRESH, $this->refusal(fn () => $this->gate()->authorizing(Callers::current(), $binding, 30)));
+    }
+
+    /**
      * Each refusal registering would make, for the same reason.
      *
      * @return void
@@ -1591,9 +1615,10 @@ final class PasskeyChangeGateTest extends TestCase
      *
      * @param  \Tests\Fixtures\Identities\TestUser  $user
      * @param  list<\SineMacula\Laravel\Mfa\Enums\PendingAction>  $actions
+     * @param  ?\Carbon\CarbonImmutable  $expiresAt
      * @return void
      */
-    private function pending(TestUser $user, array $actions): void
+    private function pending(TestUser $user, array $actions, ?CarbonImmutable $expiresAt = null): void
     {
         $proofs = SignInProofs::of($user)->inSession('pending-1');
 
@@ -1605,7 +1630,7 @@ final class PasskeyChangeGateTest extends TestCase
                 $proofs->password(),
                 Requirement::none()->withAdditionalVerification(),
                 $actions,
-                CarbonImmutable::now()->addHour(),
+                $expiresAt ?? CarbonImmutable::now()->addHour(),
             ),
         ));
 
