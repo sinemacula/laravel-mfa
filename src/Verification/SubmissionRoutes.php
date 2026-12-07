@@ -66,11 +66,23 @@ final readonly class SubmissionRoutes
      */
     public static function fits(Submission $submission, FactorDriver $driver, string $type): bool
     {
-        if ($driver instanceof CodeDeliveryDriver) {
-            return $submission->kind === SubmissionKind::CHALLENGE;
-        }
+        return $submission->kind === self::kindFor($driver, $type);
+    }
 
-        return $submission->kind === ($type === PasskeyAssertions::TYPE ? SubmissionKind::ASSERTION : SubmissionKind::FACTOR);
+    /**
+     * The kind of submission a factor of the type takes.
+     *
+     * @param  \SineMacula\Laravel\Mfa\Contracts\FactorDriver  $driver
+     * @param  string  $type
+     * @return \SineMacula\Laravel\Mfa\Enums\SubmissionKind
+     */
+    public static function kindFor(FactorDriver $driver, string $type): SubmissionKind
+    {
+        return match (true) {
+            $driver instanceof CodeDeliveryDriver => SubmissionKind::CHALLENGE,
+            $type === PasskeyAssertions::TYPE     => SubmissionKind::ASSERTION,
+            default                               => SubmissionKind::FACTOR,
+        };
     }
 
     /**

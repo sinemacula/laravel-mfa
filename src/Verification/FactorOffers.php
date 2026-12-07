@@ -76,6 +76,21 @@ final readonly class FactorOffers
             return [];
         }
 
+        return array_map(FactorSummary::fromFactor(...), $this->eligible($caller));
+    }
+
+    /**
+     * The caller's factors that could be offered, best first; none for an
+     * unknown first factor.
+     *
+     * @param  \SineMacula\Laravel\Mfa\Context\Caller  $caller
+     * @return list<\Illuminate\Database\Eloquent\Model&\SineMacula\Laravel\Mfa\Contracts\EloquentFactor>
+     *
+     * @throws \Illuminate\Contracts\Container\BindingResolutionException
+     * @throws \InvalidArgumentException
+     */
+    public function eligible(Caller $caller): array
+    {
         $application = $this->callers->application($caller);
         $firstFactor = $this->firstFactor($caller, $application);
 
@@ -94,7 +109,7 @@ final readonly class FactorOffers
 
         usort($offered, static fn (EloquentFactor&Model $left, EloquentFactor&Model $right): int => self::rank($left) <=> self::rank($right));
 
-        return array_map(FactorSummary::fromFactor(...), $offered);
+        return $offered;
     }
 
     /**
