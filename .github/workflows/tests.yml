@@ -45,7 +45,7 @@ jobs:
     # ==========================================================================
     php:
         name: Test / PHP ${{ matrix.php }}
-        runs-on: ubuntu-latest
+        runs-on: blacksmith-8vcpu-ubuntu-2404
 
         strategy:
             fail-fast: false
@@ -81,7 +81,7 @@ jobs:
     # ==========================================================================
     laravel:
         name: Test / Laravel ${{ matrix.laravel.label }}
-        runs-on: ubuntu-latest
+        runs-on: blacksmith-8vcpu-ubuntu-2404
 
         strategy:
             fail-fast: false
@@ -126,7 +126,7 @@ jobs:
     # ==========================================================================
     integration:
         name: Integration / ${{ matrix.database }}${{ matrix.laravel && format(' (Laravel {0})', matrix.laravel) || '' }}
-        runs-on: ubuntu-latest
+        runs-on: blacksmith-8vcpu-ubuntu-2404
 
         # Scheduled and manual runs add legs at the lowest supported releases.
         strategy:
