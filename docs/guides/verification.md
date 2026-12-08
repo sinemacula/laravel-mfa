@@ -18,6 +18,7 @@ $sent   = Mfa::sendCode($caller, $factorId); // a SendResult, for an email or SM
 $result = Mfa::verify($caller, Submission::challenge($factorId, $sent->challengeId, $code));
 
 $result    = Mfa::verify($caller, Submission::factor($factorId, $code));        // TOTP, or a driver of your own
+$result    = Mfa::verify($caller, Submission::preferredFactor('totp', $code));  // the best TOTP factor, unnamed
 $result    = Mfa::verify($caller, Submission::recoveryCode($code));             // a recovery code
 $assertion = Mfa::requestAssertion($caller, $factorId);                         // the options, or the reason
 $result    = Mfa::verify($caller, Submission::assertion($factorId, $response)); // a passkey's response to them
@@ -41,6 +42,14 @@ starts. `Submission::passkeyAssertion($response)` verifies the response as the p
 the result's proof names as its `reference` and the events as their factor; a passkey no longer usable is refused as it
 would be named alone. A response naming no passkey of the caller's fails as `invalid_code`, counted against the identity
 alone, as a wrong recovery code is.
+
+`Submission::preferredFactor($type, $code)` takes a code without naming its factor. The code is checked against the
+identity's best factor of that type, ranked as `Mfa::offeredFactors()` ranks them, and against no other: a code from a
+second authenticator app fails as `invalid_code`, counted once against the factor chosen, and a locked-out factor is
+still chosen and answers `locked`. The session needs only `mfa.verify`, not `mfa.list_factors`. With no factor of the
+type that could be offered it is refused as `no_factor`, which tells the caller whether the identity has one that could
+verify. Only a type whose factors take a code of their own, such as `totp`, can be named; any other type, or one with
+no driver, throws `InvalidArgumentException`.
 
 ## Who is served
 
@@ -180,6 +189,7 @@ through `reference()`: `dump()`, `dd()`, `print_r()`, `var_dump()`, `var_export(
 | A purpose refused, or a recovery code's enrolment | `not_accepted`       | yes                  | no          |
 | Lockout or address throttle                       | `locked`             | yes                  | no          |
 | Recovery code with no confirmed factor            | `no_factor`          | yes                  | no          |
+| No factor of a preferred factor's type to offer   | `no_factor`          | yes                  | no          |
 | Wrong code or assertion                           | `invalid_code`       | yes                  | yes         |
 | Expired or spent code, attempts used up           | `expired`            | yes                  | yes         |
 | Replayed code, TOTP step or assertion             | `replayed`           | yes                  | yes         |
