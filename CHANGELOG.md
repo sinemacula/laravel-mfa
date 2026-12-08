@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/sinemacula/laravel-mfa/compare/v0.5.0...v0.6.0) (2026-12-08)
+
+
+### Features
+
+* verify a code against the identity's preferred factor of a type ([#268](https://github.com/sinemacula/laravel-mfa/issues/268)) ([db6ba58](https://github.com/sinemacula/laravel-mfa/commit/db6ba5826a6983b6300fb03a168b35b8cf81453d))
+
 ## [0.5.0](https://github.com/sinemacula/laravel-mfa/compare/v0.4.0...v0.5.0) (2026-12-02)
 
 
