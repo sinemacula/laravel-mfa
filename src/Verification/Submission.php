@@ -29,13 +29,14 @@ final readonly class Submission implements \JsonSerializable
      * @param  ?string  $challengeId
      * @param  ?string  $code
      * @param  array<string, mixed>  $response
+     * @param  ?string  $factorType
      */
     private function __construct(
 
         /** The kind of submission. */
         public SubmissionKind $kind,
 
-        /** The factor named, or `null` for a recovery code or any passkey. */
+        /** The factor named, or `null` for a recovery code, any passkey or a preferred factor. */
         public mixed $factorId = null,
 
         /** The challenge answered, for a delivered factor. */
@@ -48,6 +49,9 @@ final readonly class Submission implements \JsonSerializable
         // The client's response to an assertion request.
         #[\SensitiveParameter]
         array $response = [],
+
+        /** The type whose preferred factor is meant, for a preferred factor. */
+        public ?string $factorType = null,
     ) {
         $this->code     = new \SensitiveParameterValue($code);
         $this->response = new \SensitiveParameterValue($response);
@@ -94,6 +98,19 @@ final readonly class Submission implements \JsonSerializable
     public static function factor(mixed $factorId, #[\SensitiveParameter] string $code): self
     {
         return new self(SubmissionKind::FACTOR, $factorId, code: $code);
+    }
+
+    /**
+     * A code for the identity's preferred factor of a type that makes its own
+     * codes, such as TOTP; no other factor of the type is tried.
+     *
+     * @param  string  $factorType
+     * @param  string  $code
+     * @return self
+     */
+    public static function preferredFactor(string $factorType, #[\SensitiveParameter] string $code): self
+    {
+        return new self(SubmissionKind::PREFERRED_FACTOR, code: $code, factorType: $factorType);
     }
 
     /**
@@ -173,6 +190,7 @@ final readonly class Submission implements \JsonSerializable
         return [
             'kind'         => $this->kind->value,
             'factor_id'    => $this->factorId,
+            'factor_type'  => $this->factorType,
             'challenge_id' => $this->challengeId,
         ];
     }

@@ -33,7 +33,15 @@ final class SubmissionTest extends TestCase
         self::assertSame('factor-1', $factor->factorId);
         self::assertSame(self::CODE, $factor->code());
         self::assertNull($factor->challengeId);
+        self::assertNull($factor->factorType);
         self::assertSame([], $factor->response());
+
+        $preferred = Submission::preferredFactor('totp', self::CODE);
+
+        self::assertSame(SubmissionKind::PREFERRED_FACTOR, $preferred->kind);
+        self::assertSame('totp', $preferred->factorType);
+        self::assertNull($preferred->factorId);
+        self::assertSame(self::CODE, $preferred->code());
 
         $challenge = Submission::challenge('factor-1', 'challenge-1', self::CODE);
 
@@ -79,7 +87,7 @@ final class SubmissionTest extends TestCase
         self::assertStringNotContainsString('signed-by-the-key', $dumped);
         self::assertStringContainsString('challenge-1', $dumped);
         self::assertStringNotContainsString(self::CODE, print_r($code, true));
-        self::assertSame(['kind' => 'challenge', 'factor_id' => 'factor-1', 'challenge_id' => 'challenge-1'], $code->__debugInfo());
+        self::assertSame(['kind' => 'challenge', 'factor_id' => 'factor-1', 'factor_type' => null, 'challenge_id' => 'challenge-1'], $code->__debugInfo());
     }
 
     /**
@@ -106,7 +114,11 @@ final class SubmissionTest extends TestCase
     {
         $encoded = (string) json_encode(Submission::assertion('factor-1', ['signature' => 'signed-by-the-key']));
 
-        self::assertSame('{"kind":"assertion","factor_id":"factor-1","challenge_id":null}', $encoded);
+        self::assertSame('{"kind":"assertion","factor_id":"factor-1","factor_type":null,"challenge_id":null}', $encoded);
+
+        $preferred = (string) json_encode(Submission::preferredFactor('totp', self::CODE));
+
+        self::assertSame('{"kind":"preferred_factor","factor_id":null,"factor_type":"totp","challenge_id":null}', $preferred);
     }
 
     /**

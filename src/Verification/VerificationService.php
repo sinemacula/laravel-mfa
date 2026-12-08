@@ -9,6 +9,7 @@ use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use SineMacula\Laravel\Mfa\Applications\ApplicationSettings;
 use SineMacula\Laravel\Mfa\Assurance\ObservedProperties;
 use SineMacula\Laravel\Mfa\Attempts\AttemptOutcome;
 use SineMacula\Laravel\Mfa\Attempts\AttemptService;
@@ -119,6 +120,7 @@ final readonly class VerificationService
         return match ($submission->kind) {
             SubmissionKind::RECOVERY_CODE     => $this->attempt($submission, $caller, $binding, null, null),
             SubmissionKind::PASSKEY_ASSERTION => $this->attemptPasskey($submission, $caller, $binding),
+            SubmissionKind::PREFERRED_FACTOR  => $this->attemptPreferred($submission, $caller, $binding),
             default                           => $this->attemptFactor($submission, $caller, $binding),
         };
     }
@@ -141,6 +143,66 @@ final readonly class VerificationService
         return $factorId === null
             ? $this->attempt($submission, $caller, $binding, null, null)
             : $this->attemptFactor(Submission::assertion($factorId, $submission->response()), $caller, $binding);
+    }
+
+    /**
+     * The identity's best eligible factor of the type takes the attempt as if
+     * named.
+     *
+     * @param  \SineMacula\Laravel\Mfa\Verification\Submission  $submission
+     * @param  \SineMacula\Laravel\Mfa\Context\Caller  $caller
+     * @param  \SineMacula\Laravel\Mfa\Proofs\ProofBinding  $binding
+     * @return \SineMacula\Laravel\Mfa\Verification\VerificationResult
+     *
+     * @throws \Throwable
+     */
+    private function attemptPreferred(#[\SensitiveParameter] Submission $submission, Caller $caller, ProofBinding $binding): VerificationResult
+    {
+        try {
+            $factor = $this->preferred($caller, (string) $submission->factorType, $binding->application);
+        } catch (OperationRefusedException $exception) {
+            return $this->refused($caller, $binding->application, $binding->purpose, $exception->reason, $exception->getMessage(), $binding->sessionId);
+        }
+
+        return $this->attemptFactor(Submission::factor(LockedFactors::idOf($factor), (string) $submission->code()), $caller, $binding);
+    }
+
+    /**
+     * Ranked as the factors offered; a locked-out one is still chosen. A type
+     * that takes no code of its own is a misuse.
+     *
+     * @param  \SineMacula\Laravel\Mfa\Context\Caller  $caller
+     * @param  string  $type
+     * @param  string  $application
+     * @return \Illuminate\Database\Eloquent\Model&\SineMacula\Laravel\Mfa\Contracts\EloquentFactor
+     *
+     * @throws \Illuminate\Contracts\Container\BindingResolutionException
+     * @throws \InvalidArgumentException
+     * @throws \SineMacula\Laravel\Mfa\Exceptions\OperationRefusedException
+     */
+    private function preferred(Caller $caller, string $type, string $application): EloquentFactor&Model
+    {
+        $driver = $this->container->make(DriverResolver::class)->fromContainer($this->container, $type);
+
+        if (SubmissionRoutes::kindFor($driver, $type) !== SubmissionKind::FACTOR) {
+            throw new \InvalidArgumentException(sprintf('A factor of type [%s] takes no code of its own.', $type));
+        }
+
+        $this->guard->identity($caller->identity);
+
+        OperationRefusedException::byPackageUnless(
+            (new ApplicationSettings($this->container->make(Repository::class), $application))->enables($type),
+            FailureReason::TYPE_NOT_ENABLED,
+            sprintf('The application does not enable the factor type [%s].', $type),
+        );
+
+        foreach ($this->container->make(FactorOffers::class)->eligible($caller) as $factor) {
+            if ($factor->getType() === $type) {
+                return $factor;
+            }
+        }
+
+        throw OperationRefusedException::byPackage(FailureReason::NO_FACTOR, 'The identity has no factor of that type that can verify.');
     }
 
     /**

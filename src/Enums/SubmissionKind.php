@@ -15,6 +15,9 @@ enum SubmissionKind: string
     // A code for a factor that makes its own, such as TOTP
     case FACTOR = 'factor';
 
+    // A code for the identity's preferred factor of a type that makes its own
+    case PREFERRED_FACTOR = 'preferred_factor';
+
     // A code answering a challenge sent to a delivered factor
     case CHALLENGE = 'challenge';
 
