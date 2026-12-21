@@ -118,10 +118,11 @@ allowlist it issued with the challenge, and an assertion from a credential outsi
 verification is given. `credentialIdOf()` reads the credential a response names in the gateway's own format, as
 `credentialIds()` lists it, without verifying or ending the ceremony; the default reads none. The configuration check
 refuses an application that enables `passkey` while it is bound (see [Passkeys](passkeys.md)).
-- `LastFactorPolicy` is bound to `Lifecycle\RequiredFactorPolicy`: while the bound `IdentityRequirement`, the active
-  tenant's `TenantRequirement`, or any configured application set to `always`, requires a factor, the last factor some
-  configured application accepts (confirmed, not disabled at the ceiling, of a type an application enables) may not be
-  removed. The caller hands it the factor state, so it takes no factor lock of its own (see
+- `LastFactorPolicy` is bound to `Lifecycle\RequiredFactorPolicy`, which decides for the application the removal is
+  made from: while it is set to `always`, or the bound `IdentityRequirement` or the active tenant's `TenantRequirement`
+  requires a factor there, the last factor it accepts (confirmed, not disabled at the ceiling, of a type it enables)
+  may not be removed. Other applications and tenants are a consumer's policy to bind, as the package does not know which
+  an identity uses. The caller hands it the factor state, so it takes no factor lock of its own (see
   [Factor Lifecycle](factor-lifecycle.md)).
 - Authentication's activation fires Laravel's `Login`, on which `Proofs\BeginSignInOnLogin` calls
   `ProofStore::begin()`. An adapter over authoritative session rows makes `begin()` a no-op for them: activation

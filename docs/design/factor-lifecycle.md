@@ -122,7 +122,7 @@ in [Factor lifecycle](../guides/lifecycle.md).
   `IdentityReset.php`, `RequiredFactorPolicy.php`, `NoSelfServiceRecovery.php`, `RecordPruner.php`, `PruneResult.php`.
 - `src/Factors/FactorService.php`: `factors()`, `factor()`; `src/Attempts/LockedFactors.php`: `withId()`.
 - `src/Support/FactorStateTransaction.php`: `forOwner()`, `snapshot()`; `src/Support/FactorOwnerColumns.php`: `owns()`.
-- `src/Passkeys/PasskeyChangeGate.php`: `remove()`; `src/Passkeys/PasskeyAssociations.php`: `associates()`.
+- `src/Passkeys/PasskeyChangeGate.php`: `remove()`; `src/Passkeys/PasskeyAssociations.php`: `associatesAny()`.
 - `src/Http/Middleware/EnsureMfaRequirementIsMet.php`: the gate a session left short is held to.
 - `src/Contracts/LastFactorPolicy.php`, `SelfServiceRecovery.php`, `ActiveTenantResolver.php`, `FreshnessGate.php`.
 - `src/Requirements/RequirementService.php`: `requirementFor()`, `freshnessRequirement()`;

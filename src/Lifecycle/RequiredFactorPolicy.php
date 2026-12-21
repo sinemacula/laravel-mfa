@@ -24,8 +24,9 @@ use SineMacula\Laravel\Mfa\Proofs\ProofOwner;
 use SineMacula\Laravel\Mfa\Requirements\Requirement;
 
 /**
- * While a factor is required, refuses removing the last one some application
- * accepts, so required MFA cannot be turned off by the person it applies to.
+ * While the application the removal is made from requires a factor, refuses
+ * removing the last one it accepts, so required MFA cannot be turned off by the
+ * person it applies to. Other applications and tenants are not considered.
  * Takes no lock, so it can be asked before the identity's lock and under it.
  *
  * @author      Ben Carey <bdmc@sinemacula.co.uk>
@@ -68,49 +69,44 @@ final readonly class RequiredFactorPolicy implements LastFactorPolicy
     #[\Override]
     public function allowsRemoval(MultiFactorAuthenticatable $identity, string $application, Factor $factor, Collection $factors): bool
     {
-        if (!$this->isRequired($identity, $application)) {
+        $settings = new ApplicationSettings($this->config, $application);
+
+        if (!$this->isRequired($identity, $application, $settings)) {
             return true;
         }
 
-        $removed = LockedFactors::idOf($factor);
-        $types   = $this->enabledTypes();
-        $owner   = ProofOwner::of($identity);
+        $removed   = LockedFactors::idOf($factor);
+        $types     = $settings->types();
+        $remaining = $factors->filter(
+            static fn (EloquentFactor&Model $other): bool => LockedFactors::idOf($other) !== $removed
+                && $other->isConfirmed()
+                && $other->getDisabledAt() === null
+                && in_array($other->getType(), $types, true),
+        );
 
-        return $factors->contains(fn (EloquentFactor&Model $other): bool => LockedFactors::idOf($other) !== $removed && $this->covers($other, $types, $owner));
+        [$passkeys, $others] = $remaining->partition(static fn (EloquentFactor&Model $other): bool => $other->getType() === PasskeyAssertions::TYPE);
+
+        return $others->isNotEmpty() || $this->associations->associatesAny($passkeys, ProofOwner::of($identity));
     }
 
     /**
-     * @param  \Illuminate\Database\Eloquent\Model&\SineMacula\Laravel\Mfa\Contracts\EloquentFactor  $factor
-     * @param  list<string>  $types
-     * @param  \SineMacula\Laravel\Mfa\Proofs\ProofOwner  $owner
-     * @return bool
-     */
-    private function covers(EloquentFactor&Model $factor, array $types, ProofOwner $owner): bool
-    {
-        if (!$factor->isConfirmed() || $factor->getDisabledAt() !== null) {
-            return false;
-        }
-
-        if (!in_array($factor->getType(), $types, true)) {
-            return false;
-        }
-
-        return $factor->getType() !== PasskeyAssertions::TYPE || $this->associations->associates($factor, $owner);
-    }
-
-    /**
-     * Required by the bound identity requirement, the active tenant's, or any
-     * application that always requires a factor.
+     * Required by the application's own setting, the bound identity requirement
+     * or the active tenant's.
      *
      * @param  \SineMacula\Laravel\Mfa\Contracts\MultiFactorAuthenticatable  $identity
      * @param  string  $application
+     * @param  \SineMacula\Laravel\Mfa\Applications\ApplicationSettings  $settings
      * @return bool
      *
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      * @throws \InvalidArgumentException
      */
-    private function isRequired(MultiFactorAuthenticatable $identity, string $application): bool
+    private function isRequired(MultiFactorAuthenticatable $identity, string $application, ApplicationSettings $settings): bool
     {
+        if ($settings->requirement() === RequirementMode::ALWAYS) {
+            return true;
+        }
+
         $parts  = [$this->container->make(IdentityRequirement::class)->requirementFor($identity, $application)];
         $tenant = $this->container->make(ActiveTenantResolver::class)->activeTenant($identity, $application);
 
@@ -118,32 +114,6 @@ final readonly class RequiredFactorPolicy implements LastFactorPolicy
             $parts[] = $this->container->make(TenantRequirement::class)->requirementFor($identity, $application, $tenant);
         }
 
-        if (!Requirement::strictest(...$parts)->isEmpty()) {
-            return true;
-        }
-
-        foreach (ApplicationSettings::names($this->config) as $name) {
-            if ((new ApplicationSettings($this->config, $name))->requirement() === RequirementMode::ALWAYS) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * @return list<string>
-     *
-     * @throws \InvalidArgumentException
-     */
-    private function enabledTypes(): array
-    {
-        $types = [];
-
-        foreach (ApplicationSettings::names($this->config) as $name) {
-            $types = [...$types, ...(new ApplicationSettings($this->config, $name))->types()];
-        }
-
-        return array_values(array_unique($types));
+        return !Requirement::strictest(...$parts)->isEmpty();
     }
 }

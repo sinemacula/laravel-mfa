@@ -408,7 +408,7 @@ final class WriteConnectionReadTest extends TestCase
         $associations = $this->container()->make(PasskeyAssociations::class);
 
         self::assertTrue($associations->exists(self::CREDENTIAL));
-        self::assertTrue($associations->associates($factor, ProofOwner::of($user)));
+        self::assertTrue($associations->associatesAny([$factor], ProofOwner::of($user)));
     }
 
     /**

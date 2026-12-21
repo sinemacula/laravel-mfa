@@ -241,7 +241,7 @@ service provider:
 | `PendingCompletion`      | `Proofs\ProofStoreCompletion`              | A pending session's proof goes in the proof store                           |
 | `StepUp`                 | `Proofs\ProofStoreCompletion`              | An active session's proof goes in the proof store                           |
 | `PasskeyGateway`         | `Passkeys\UnavailablePasskeyGateway`       | Passkeys are unavailable                                                    |
-| `LastFactorPolicy`       | `Lifecycle\RequiredFactorPolicy`           | The last acceptable factor stays while one is required                      |
+| `LastFactorPolicy`       | `Lifecycle\RequiredFactorPolicy`           | The last factor the application accepts stays while it requires one         |
 | `SelfServiceRecovery`    | `Lifecycle\NoSelfServiceRecovery`          | None is offered; a person is reset by someone else                          |
 | `SmsSender`              | `Codes\NullSmsSender`                      | Throws: the application binds one to enable `sms`                           |
 | `EmailSender`            | `Codes\NullEmailSender`                    | Throws: the application binds one to enable `email`                         |

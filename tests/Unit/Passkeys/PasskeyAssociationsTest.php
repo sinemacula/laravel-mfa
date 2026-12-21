@@ -90,9 +90,11 @@ final class PasskeyAssociationsTest extends TestCase
 
         $associations = new PasskeyAssociations;
 
-        self::assertTrue($associations->associates($this->factor('factor-1'), $this->owner()));
-        self::assertFalse($associations->associates($this->factor('factor-2'), $this->owner()));
-        self::assertFalse($associations->associates($this->factor(null), $this->owner()));
+        self::assertTrue($associations->associatesAny([$this->factor('factor-2'), $this->factor('factor-1')], $this->owner()));
+        self::assertFalse($associations->associatesAny([$this->factor('factor-2')], $this->owner()));
+        self::assertFalse($associations->associatesAny([$this->factor(null)], $this->owner()));
+        self::assertFalse($associations->associatesAny([], $this->owner()));
+        self::assertFalse($associations->associatesAny([$this->factor('factor-1')], new ProofOwner(self::TYPE, '8')));
     }
 
     /**
