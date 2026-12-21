@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/sinemacula/laravel-mfa/compare/v0.6.0...v0.6.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* keep the last factor only for the application the removal is made from ([#277](https://github.com/sinemacula/laravel-mfa/issues/277)) ([4f1ad31](https://github.com/sinemacula/laravel-mfa/commit/4f1ad3113517329d8aeb09674438f6221069f26a))
+
 ## [0.6.0](https://github.com/sinemacula/laravel-mfa/compare/v0.5.0...v0.6.0) (2026-12-08)
 
 
