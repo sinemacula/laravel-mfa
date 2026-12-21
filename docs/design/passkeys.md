@@ -66,7 +66,8 @@ through `Contracts\PasskeyGateway` (see `laravel-authentication`'s [Passkeys][au
   reports `FactorRemoved`, then the recovery codes' removal. The locking query names the owner, so another identity's
   association is never returned or acted on: the unlocked `exists()` finds it, and it is answered `not_found`.
 - The default `LastFactorPolicy` (`Lifecycle\RequiredFactorPolicy`) counts a remaining passkey only while its
-  association matches it, so an unusable passkey never lets the last usable factor go.
+  association matches it, so an unusable passkey never lets the last usable factor go. The remaining passkeys'
+  associations are read in one query.
 - `Passkeys\PasskeyAssertions` holds the ceremony's checks for each factor, allowing its associated credential only
   while the factor is a confirmed passkey of the caller's of an enabled type, not disabled, its association matches, the
   gateway still lists the credential, and the combination policy accepts it after the session's first factor. No

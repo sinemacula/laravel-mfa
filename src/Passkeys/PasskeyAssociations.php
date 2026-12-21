@@ -64,24 +64,38 @@ final readonly class PasskeyAssociations
     }
 
     /**
+     * Whether any of the factors has its association, read in one query.
      * Unlocked: an association changes only with its factor, so a stale read
      * can only miss one.
      *
-     * @param  \SineMacula\Laravel\Mfa\Contracts\Factor  $factor
+     * @param  iterable<\SineMacula\Laravel\Mfa\Contracts\Factor>  $factors
      * @param  \SineMacula\Laravel\Mfa\Proofs\ProofOwner  $owner
      * @return bool
      */
-    public function associates(Factor $factor, ProofOwner $owner): bool
+    public function associatesAny(iterable $factors, ProofOwner $owner): bool
     {
-        $id = LockedFactors::idOf($factor);
+        $byId = [];
 
-        if ($id === null) {
+        foreach ($factors as $factor) {
+            $id = LockedFactors::idOf($factor);
+
+            if ($id === null) {
+                continue;
+            }
+
+            $byId[$id] = $factor;
+        }
+
+        if ($byId === []) {
             return false;
         }
 
-        $association = WriteConnection::query(PasskeyAssociation::query())->where('factor_id', $id)->first();
+        $associations = WriteConnection::query(PasskeyAssociation::query())
+            ->whereIn('factor_id', array_map(strval(...), array_keys($byId)))
+            ->get();
 
-        return self::matches($factor, $owner, $association instanceof PasskeyAssociation ? $association : null);
+        return $associations->contains(static fn (PasskeyAssociation $association): bool => isset($byId[$association->factor_id])
+            && self::matches($byId[$association->factor_id], $owner, $association));
     }
 
     /**

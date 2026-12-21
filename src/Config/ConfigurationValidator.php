@@ -102,6 +102,7 @@ final readonly class ConfigurationValidator
     {
         $config = $this->config;
 
+        /** @var array<string, list<\Closure(): mixed>> $checks */
         $checks = [
             'storage'        => [fn () => $this->checkStorageConnection(), fn () => $this->checkDistinctTables()],
             'factor'         => [fn () => $this->checkModel(ConfiguredModels::factor($config), ConfiguredModels::FACTOR), fn () => $this->checkTable(TableNames::FACTORS)],

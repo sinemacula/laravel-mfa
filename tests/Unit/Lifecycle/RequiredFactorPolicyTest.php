@@ -6,6 +6,7 @@ namespace Tests\Unit\Lifecycle;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\CoversClass;
 use SineMacula\Laravel\Mfa\Contracts\ActiveTenantResolver;
 use SineMacula\Laravel\Mfa\Contracts\IdentityRequirement;
@@ -52,11 +53,9 @@ final class RequiredFactorPolicyTest extends TestCase
      *
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
-    public function testTheLastAcceptableFactorStaysWhileAnApplicationRequiresOne(): void
+    public function testTheLastAcceptableFactorStaysWhileTheApplicationRequiresOne(): void
     {
-        $this->enablePasskeys(['types' => ['totp']]);
-
-        config()->set('mfa.applications.admin', ['requirement' => 'always', 'first_factor' => ['method' => 'password', 'channel' => 'password']]);
+        $this->enablePasskeys(['types' => ['totp'], 'requirement' => 'always']);
 
         $user = $this->signedInPerson();
         $totp = $this->confirmedFactor($user);
@@ -78,24 +77,72 @@ final class RequiredFactorPolicyTest extends TestCase
     }
 
     /**
+     * Another application always requiring a factor keeps none here.
+     *
      * @return void
      *
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      */
-    public function testAFactorOnlyAnotherApplicationEnablesKeepsTheIdentityCovered(): void
+    public function testAnotherApplicationsRequirementDoesNotKeepTheLastFactor(): void
     {
         $this->enablePasskeys(['types' => ['totp']]);
 
-        config()->set('mfa.applications.admin', ['types' => ['sms'], 'requirement' => 'always', 'first_factor' => ['method' => 'password', 'channel' => 'password']]);
+        config()->set('mfa.applications.admin', ['types' => ['totp'], 'requirement' => 'always', 'first_factor' => ['method' => 'password', 'channel' => 'password']]);
+
+        $user = $this->signedInPerson();
+
+        self::assertTrue($this->policy()->allowsRemoval($user, self::APPLICATION, $this->confirmedFactor($user), $this->factorsOf($user)));
+    }
+
+    /**
+     * Only a factor the application accepts covers it.
+     *
+     * @return void
+     *
+     * @throws \Illuminate\Contracts\Container\BindingResolutionException
+     */
+    public function testAFactorOnlyAnotherApplicationEnablesDoesNotCoverTheApplication(): void
+    {
+        $this->enablePasskeys(['types' => ['totp'], 'requirement' => 'always']);
+
+        config()->set('mfa.applications.admin', ['types' => ['sms'], 'first_factor' => ['method' => 'password', 'channel' => 'password']]);
 
         $user = $this->signedInPerson();
         $totp = $this->confirmedFactor($user);
 
-        self::assertFalse($this->policy()->allowsRemoval($user, self::APPLICATION, $totp, $this->factorsOf($user)));
-
         $this->confirmedFactor($user, 'sms');
 
-        self::assertTrue($this->policy()->allowsRemoval($user, self::APPLICATION, $totp, $this->factorsOf($user)));
+        self::assertFalse($this->policy()->allowsRemoval($user, self::APPLICATION, $totp, $this->factorsOf($user)));
+    }
+
+    /**
+     * One query for the passkeys' associations, however many there are.
+     *
+     * @return void
+     *
+     * @throws \Illuminate\Contracts\Container\BindingResolutionException
+     */
+    public function testThePasskeysAreCheckedInOneQuery(): void
+    {
+        $this->enablePasskeys(['requirement' => 'always']);
+
+        $user = $this->signedInPerson();
+        $totp = $this->confirmedFactor($user);
+
+        foreach (['b25l', 'dHdv', 'dGhyZWU'] as $credential) {
+            $this->confirmedFactor($user, 'passkey', $credential);
+        }
+
+        PasskeyAssociation::query()->update(['authenticatable_id' => 'someone-else']);
+
+        $factors = $this->factorsOf($user);
+
+        DB::enableQueryLog();
+
+        self::assertFalse($this->policy()->allowsRemoval($user, self::APPLICATION, $totp, $factors));
+        self::assertCount(1, DB::getQueryLog());
+
+        DB::disableQueryLog();
     }
 
     /**

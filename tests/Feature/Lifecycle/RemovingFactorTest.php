@@ -437,7 +437,7 @@ final class RemovingFactorTest extends TestCase
     }
 
     /**
-     * Whichever application requires it.
+     * While the application it is removed from requires one.
      *
      * @return void
      *
@@ -445,7 +445,7 @@ final class RemovingFactorTest extends TestCase
      */
     public function testTheLastRequiredFactorIsRefused(): void
     {
-        config()->set('mfa.applications.other', ['types' => ['totp'], 'requirement' => 'always', 'first_factor' => ['method' => 'password', 'channel' => 'password']]);
+        config()->set('mfa.applications.' . self::APPLICATION . '.requirement', 'always');
 
         $user   = $this->signedInPerson();
         $factor = $this->confirmedFactor($user);
@@ -454,6 +454,26 @@ final class RemovingFactorTest extends TestCase
 
         self::assertSame(FailureReason::LAST_FACTOR, Mfa::removeFactor(Callers::current(), $factor->id)->reason);
         self::assertTrue($this->isStored($factor));
+    }
+
+    /**
+     * Another application always requiring a factor does not keep it.
+     *
+     * @return void
+     *
+     * @throws \Throwable
+     */
+    public function testAnotherApplicationsRequirementDoesNotKeepTheLastFactor(): void
+    {
+        config()->set('mfa.applications.other', ['types' => ['totp'], 'requirement' => 'always', 'first_factor' => ['method' => 'password', 'channel' => 'password']]);
+
+        $user   = $this->signedInPerson();
+        $factor = $this->confirmedFactor($user);
+
+        $this->stepUpWith($user, $factor);
+
+        self::assertTrue(Mfa::removeFactor(Callers::current(), $factor->id)->wasMade());
+        self::assertFalse($this->isStored($factor));
     }
 
     /**
