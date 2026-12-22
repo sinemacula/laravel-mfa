@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/sinemacula/laravel-mfa/compare/v0.6.1...v0.7.0) (2026-12-22)
+
+
+### Features
+
+* decide factor removals for several applications with FactorCoverage ([#279](https://github.com/sinemacula/laravel-mfa/issues/279)) ([bcd63fa](https://github.com/sinemacula/laravel-mfa/commit/bcd63faead73a2c79a5e209e353faa85e9c0365b))
+
 ## [0.6.1](https://github.com/sinemacula/laravel-mfa/compare/v0.6.0...v0.6.1) (2026-12-21)
 
 
