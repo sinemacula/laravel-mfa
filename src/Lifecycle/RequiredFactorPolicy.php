@@ -7,27 +7,22 @@ namespace SineMacula\Laravel\Mfa\Lifecycle;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Database\Eloquent\Model;
 use SineMacula\Laravel\Mfa\Applications\ApplicationSettings;
-use SineMacula\Laravel\Mfa\Attempts\LockedFactors;
 use SineMacula\Laravel\Mfa\Contracts\ActiveTenantResolver;
-use SineMacula\Laravel\Mfa\Contracts\EloquentFactor;
 use SineMacula\Laravel\Mfa\Contracts\Factor;
 use SineMacula\Laravel\Mfa\Contracts\IdentityRequirement;
 use SineMacula\Laravel\Mfa\Contracts\LastFactorPolicy;
 use SineMacula\Laravel\Mfa\Contracts\MultiFactorAuthenticatable;
 use SineMacula\Laravel\Mfa\Contracts\TenantRequirement;
 use SineMacula\Laravel\Mfa\Enums\RequirementMode;
-use SineMacula\Laravel\Mfa\Passkeys\PasskeyAssertions;
-use SineMacula\Laravel\Mfa\Passkeys\PasskeyAssociations;
-use SineMacula\Laravel\Mfa\Proofs\ProofOwner;
 use SineMacula\Laravel\Mfa\Requirements\Requirement;
 
 /**
- * While the application the removal is made from requires a factor, refuses
- * removing the last one it accepts, so required MFA cannot be turned off by the
- * person it applies to. Other applications and tenants are not considered.
- * Takes no lock, so it can be asked before the identity's lock and under it.
+ * While the application the removal is made from requires a factor, keeps the
+ * identity's cover of it (see `FactorCoverage`), so required MFA cannot be
+ * turned off by the person it applies to. Other applications and tenants are
+ * not considered. Takes no lock, so it can be asked before the identity's lock
+ * and under it.
  *
  * @author      Ben Carey <bdmc@sinemacula.co.uk>
  * @copyright   2026 Sine Macula Limited
@@ -37,7 +32,7 @@ final readonly class RequiredFactorPolicy implements LastFactorPolicy
     /**
      * @param  \Illuminate\Contracts\Config\Repository  $config
      * @param  \Illuminate\Contracts\Container\Container  $container
-     * @param  \SineMacula\Laravel\Mfa\Passkeys\PasskeyAssociations  $associations
+     * @param  \SineMacula\Laravel\Mfa\Lifecycle\FactorCoverage  $coverage
      */
     public function __construct(
 
@@ -47,8 +42,8 @@ final readonly class RequiredFactorPolicy implements LastFactorPolicy
         /** The identity and tenant seams are resolved on every call. */
         private Container $container,
 
-        /** A passkey factor is usable only with its association. */
-        private PasskeyAssociations $associations,
+        /** Decides on the factors left. */
+        private FactorCoverage $coverage,
     ) {}
 
     /**
@@ -69,24 +64,9 @@ final readonly class RequiredFactorPolicy implements LastFactorPolicy
     #[\Override]
     public function allowsRemoval(MultiFactorAuthenticatable $identity, string $application, Factor $factor, Collection $factors): bool
     {
-        $settings = new ApplicationSettings($this->config, $application);
+        $requiring = $this->isRequired($identity, $application) ? [$application] : [];
 
-        if (!$this->isRequired($identity, $application, $settings)) {
-            return true;
-        }
-
-        $removed   = LockedFactors::idOf($factor);
-        $types     = $settings->types();
-        $remaining = $factors->filter(
-            static fn (EloquentFactor&Model $other): bool => LockedFactors::idOf($other) !== $removed
-                && $other->isConfirmed()
-                && $other->getDisabledAt() === null
-                && in_array($other->getType(), $types, true),
-        );
-
-        [$passkeys, $others] = $remaining->partition(static fn (EloquentFactor&Model $other): bool => $other->getType() === PasskeyAssertions::TYPE);
-
-        return $others->isNotEmpty() || $this->associations->associatesAny($passkeys, ProofOwner::of($identity));
+        return $this->coverage->allowsRemoval($identity, $requiring, $factor, $factors);
     }
 
     /**
@@ -95,15 +75,14 @@ final readonly class RequiredFactorPolicy implements LastFactorPolicy
      *
      * @param  \SineMacula\Laravel\Mfa\Contracts\MultiFactorAuthenticatable  $identity
      * @param  string  $application
-     * @param  \SineMacula\Laravel\Mfa\Applications\ApplicationSettings  $settings
      * @return bool
      *
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      * @throws \InvalidArgumentException
      */
-    private function isRequired(MultiFactorAuthenticatable $identity, string $application, ApplicationSettings $settings): bool
+    private function isRequired(MultiFactorAuthenticatable $identity, string $application): bool
     {
-        if ($settings->requirement() === RequirementMode::ALWAYS) {
+        if ((new ApplicationSettings($this->config, $application))->requirement() === RequirementMode::ALWAYS) {
             return true;
         }
 

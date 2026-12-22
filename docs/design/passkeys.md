@@ -129,7 +129,7 @@ through `Contracts\PasskeyGateway` (see `laravel-authentication`'s [Passkeys][au
   `PasskeyRegistration.php`, `PasskeyAssociationResult.php`, `UnavailablePasskeyGateway.php`.
 - `src/Drivers/PasskeyDriver.php`: states the channel, and refuses every code.
 - `src/Enrollment/EnrollmentAuthority.php`, `src/Lifecycle/RemovalGuard.php`, `src/Lifecycle/FactorRemoval.php`,
-  `src/Lifecycle/RequiredFactorPolicy.php`.
+  `src/Lifecycle/RequiredFactorPolicy.php`, `src/Lifecycle/FactorCoverage.php`.
 
 ## Authoritative Tests
 
