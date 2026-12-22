@@ -24,7 +24,7 @@ in [Factor lifecycle](../guides/lifecycle.md).
   there. An application never deletes a factor enrolled through another, a passkey's included: the credential being
   identity-level makes no exception, and the refusal rolls authentication's own credential removal back.
 - `LastFactorPolicy` receives the factors. It may be asked before the identity's lock inside a caller's transaction,
-  where taking a factor's lock would break the lock order. `RequiredFactorPolicy` therefore takes no lock, and reads a
+  where taking a factor's lock would break the lock order. `FactorCoverage` therefore takes no lock, and reads a
   passkey's association without one: an association changes only with its factor under that lock, so a read older than
   the lock can only miss one, which counts as no association and fails closed.
 - "Another factor" for the step-up is any other confirmed factor, including one disabled at the ceiling or of a type
@@ -119,7 +119,8 @@ in [Factor lifecycle](../guides/lifecycle.md).
 ## Implementation Anchors
 
 - `src/Lifecycle/LifecycleService.php`, `RemovalGuard.php`, `FactorRemoval.php`, `FactorRemovalResult.php`,
-  `IdentityReset.php`, `RequiredFactorPolicy.php`, `NoSelfServiceRecovery.php`, `RecordPruner.php`, `PruneResult.php`.
+  `IdentityReset.php`, `RequiredFactorPolicy.php`, `FactorCoverage.php`, `NoSelfServiceRecovery.php`,
+  `RecordPruner.php`, `PruneResult.php`.
 - `src/Factors/FactorService.php`: `factors()`, `factor()`; `src/Attempts/LockedFactors.php`: `withId()`.
 - `src/Support/FactorStateTransaction.php`: `forOwner()`, `snapshot()`; `src/Support/FactorOwnerColumns.php`: `owns()`.
 - `src/Passkeys/PasskeyChangeGate.php`: `remove()`; `src/Passkeys/PasskeyAssociations.php`: `associatesAny()`.
@@ -143,7 +144,8 @@ in [Factor lifecycle](../guides/lifecycle.md).
 - `tests/Integration/Database/LifecycleRaceTest.php`: overlapping removals and resets on MySQL and PostgreSQL.
 - `tests/Feature/Http/RemovedFactorGateTest.php`: a recent weaker proof does not pass the gate once the stronger factor
   is removed.
-- `tests/Unit/Lifecycle/RequiredFactorPolicyTest.php`, `tests/Unit/Factors/FactorServiceTest.php`,
+- `tests/Unit/Lifecycle/RequiredFactorPolicyTest.php`, `tests/Unit/Lifecycle/FactorCoverageTest.php`,
+  `tests/Unit/Factors/FactorServiceTest.php`,
   `tests/Feature/Passkeys/PasskeyChangeGateTest.php`.
 
 ## Change Triggers

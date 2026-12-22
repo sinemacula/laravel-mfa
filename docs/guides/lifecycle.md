@@ -87,16 +87,25 @@ the other factor. A policy decides on what it is given and takes no factor lock 
 
 The default, `Lifecycle\RequiredFactorPolicy`, decides for the application the removal is made from. It refuses while
 that application sets `requirement` to `always`, or the bound `IdentityRequirement` or the active tenant's
-`TenantRequirement` requires something of the identity there, unless another factor remains that the application
-accepts: confirmed, not disabled at the failure ceiling, of a type it enables, and, for a passkey, with an association
-that matches it. The remaining passkeys' associations are read in one query each time the policy is asked. An
-identity's only factor stays even when it is itself unusable, as required MFA could otherwise be turned off with a
-recovery code.
+`TenantRequirement` requires something of the identity there, unless another factor remains that covers the
+application: confirmed, not disabled at the failure ceiling, of a type it enables, and, for a passkey, with an
+association that matches it. The remaining passkeys' associations are read in one query each time the policy is asked.
+
+- A factor of a type the application does not enable covers nothing there, so it may go while another confirmed factor
+  remains.
+- A factor disabled at the ceiling stays while nothing else covers the application, since an unlock may restore it.
+- An identity's only confirmed factor stays even when it is itself unusable. Required MFA could otherwise be turned off
+  with a recovery code, and a sign-in could enrol a new factor on its first factor alone.
 
 Other applications and tenants are not considered, because the package does not know which of them an identity uses: a
 factor removed through an application that requires none may be the one another application needs. To keep a factor
-for every application and tenant an identity belongs to, bind a `LastFactorPolicy` that knows them, and load what it
-needs for all of them at once rather than one at a time.
+for every application and tenant an identity belongs to, bind a `LastFactorPolicy` that knows them, loading what it
+needs for all of them at once. Hand the applications that require a factor to `Lifecycle\FactorCoverage`, which holds
+the rule above for each of them:
+
+```php
+return $this->coverage->allowsRemoval($identity, $applications, $factor, $factors);
+```
 
 ### What a removal does
 
