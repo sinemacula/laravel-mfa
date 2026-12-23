@@ -271,7 +271,8 @@ final class TotpReplayRaceTest extends TestCase
     }
 
     /**
-     * InnoDB refreshes `innodb_trx` only after 100ms unread, so poll no faster.
+     * MySQL's `innodb_trx` is a cache other pollers keep stale, so read the
+     * live lock waits.
      *
      * @param  string  $backend
      * @return void
@@ -282,7 +283,9 @@ final class TotpReplayRaceTest extends TestCase
 
         $query = $observer->getDriverName() === 'pgsql'
             ? 'select count(*) from pg_stat_activity where pid = ? and wait_event_type = \'Lock\''
-            : 'select count(*) from information_schema.innodb_trx where trx_mysql_thread_id = ? and trx_state = \'LOCK WAIT\'';
+            : 'select count(*) from performance_schema.data_lock_waits as waits '
+                . 'join performance_schema.threads as threads on threads.thread_id = waits.requesting_thread_id '
+                . 'where threads.processlist_id = ?';
 
         for ($poll = 0; $poll < self::POLLS; $poll++) {
             $waiting = $observer->scalar($query, [(int) $backend], false);
