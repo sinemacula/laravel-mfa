@@ -110,8 +110,9 @@ rather than a demotion of the whole sign-in. A change that leaves a session shor
 ## Answering
 
 `InsufficientAuthenticationException` is a 401. It sets no `WWW-Authenticate` header, because the package also serves
-cookie guards and RFC 9470 is about a presented access token, and Laravel renders it with its message alone. Choose your
-answer in the exception handler:
+cookie guards and RFC 9470 is about a presented access token, and Laravel renders it with its message alone. An API that
+takes bearer tokens should send the header, as RFC 9110 requires a challenge on every 401. Choose your answer in the
+exception handler:
 
 ```php
 use SineMacula\Laravel\Mfa\Exceptions\InsufficientAuthenticationException;
@@ -124,6 +125,19 @@ use SineMacula\Laravel\Mfa\Exceptions\InsufficientAuthenticationException;
     ));
 })
 ```
+
+To keep your usual error rendering and add only the header, map the exception instead:
+
+```php
+$exceptions->map(function (InsufficientAuthenticationException $e) {
+    $e->setHeaders([...$e->getHeaders(), 'WWW-Authenticate' => $e->wwwAuthenticate()]);
+
+    return $e;
+});
+```
+
+Laravel's own renderer sends an HTTP exception's headers; a custom one must do the same. Laravel applies only the first
+matching map, so if another map produces this exception, use the render callback.
 
 `wwwAuthenticate()` gives `Bearer error="insufficient_user_authentication", error_description="...", acr_values="aal2",
 max_age="300"`, omitting what is absent. An adapter mapping levels to `acr` names builds its own from the parts:

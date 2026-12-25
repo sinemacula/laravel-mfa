@@ -34,8 +34,8 @@ response if the commit fails.
   `MiddlewareSessionTransition` stays a no-op because the middleware is the gate.
 - The exception's requirement is the whole effective one, as `SessionReevaluation` reports it, not what is left of it:
   `Evaluation::$unmet` cannot cover a bound gate's boolean. It sets no `WWW-Authenticate`, since the package also serves
-  cookie guards. `HttpException` is on Laravel's don't-report list and `FactorSummary` is masked, so nothing secret
-  reaches a log.
+  cookie guards and cannot tell which credential a guard accepted; a bearer API adds it. `HttpException` is on
+  Laravel's don't-report list and `FactorSummary` is masked, so nothing secret reaches a log.
 - `AuthenticationContextContributor` is stateless, with exactly its eight keys always. `accepted` means the
   additional-verification requirement is met, including by a qualifying multi-factor first factor, and
   `Evaluation::$accepted` is untouched: a user-verifying passkey first factor alone has that field `false` and
