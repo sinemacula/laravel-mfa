@@ -20,7 +20,6 @@ use SineMacula\Laravel\Mfa\Context\CallerContextResolver;
 use SineMacula\Laravel\Mfa\Context\SessionFirstFactor;
 use SineMacula\Laravel\Mfa\Contracts\ChallengeGateway;
 use SineMacula\Laravel\Mfa\Contracts\CodeDeliveryDriver;
-use SineMacula\Laravel\Mfa\Contracts\CombinationPolicy;
 use SineMacula\Laravel\Mfa\Contracts\EloquentFactor;
 use SineMacula\Laravel\Mfa\Contracts\FactorDriver;
 use SineMacula\Laravel\Mfa\Contracts\MultiFactorAuthenticatable;
@@ -42,7 +41,6 @@ use SineMacula\Laravel\Mfa\Exceptions\OperationRefusedException;
 use SineMacula\Laravel\Mfa\Exceptions\RefusedUnderLockException;
 use SineMacula\Laravel\Mfa\Exceptions\SignInChangedException;
 use SineMacula\Laravel\Mfa\Exceptions\WriteCanceledException;
-use SineMacula\Laravel\Mfa\Factors\FactorChannel;
 use SineMacula\Laravel\Mfa\Factors\FactorSummary;
 use SineMacula\Laravel\Mfa\Factors\OperationGuard;
 use SineMacula\Laravel\Mfa\Models\Enrollment;
@@ -399,10 +397,8 @@ final readonly class EnrollmentStarter
             return;
         }
 
-        $policy = $this->container->make(CombinationPolicy::class);
-
         OperationRefusedException::unless(
-            $firstFactor !== null && $policy->accepts($firstFactor, FactorChannel::prospective($driver->channelKind(), $destination)),
+            $firstFactor !== null && $this->authority->mayFollow($firstFactor, $driver, $destination),
             FailureReason::NOT_ACCEPTED,
             'The combination policy would not accept the factor after the session\'s first factor.',
         );

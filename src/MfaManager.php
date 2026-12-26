@@ -17,6 +17,7 @@ use SineMacula\Laravel\Mfa\Context\ClientContext;
 use SineMacula\Laravel\Mfa\Context\SessionFirstFactor;
 use SineMacula\Laravel\Mfa\Contracts\MultiFactorAuthenticatable;
 use SineMacula\Laravel\Mfa\Contracts\ProofStore;
+use SineMacula\Laravel\Mfa\Enrollment\BootstrapOffers;
 use SineMacula\Laravel\Mfa\Enrollment\EnrollmentConfirmation;
 use SineMacula\Laravel\Mfa\Enrollment\EnrollmentRequest;
 use SineMacula\Laravel\Mfa\Enrollment\EnrollmentService;
@@ -314,6 +315,21 @@ class MfaManager extends Manager // phpcs:ignore SineMacula.Metrics.MaxMethodCou
     public function verify(CallerContext $caller, #[\SensitiveParameter] Submission $submission, ?Purpose $purpose = null): VerificationResult
     {
         return $this->service(VerificationService::class)->verify($caller, $submission, $purpose);
+    }
+
+    /**
+     * The factor types a pending sign-in could enrol as its first factor, as a
+     * hint: enrolment judges again. Always empty on an active session.
+     *
+     * @param  \SineMacula\Laravel\Mfa\Context\CallerContext  $caller
+     * @return list<string>
+     *
+     * @throws \Illuminate\Contracts\Container\BindingResolutionException
+     * @throws \InvalidArgumentException
+     */
+    public function bootstrapEnrollmentTypes(CallerContext $caller): array
+    {
+        return $this->service(BootstrapOffers::class)->types($caller);
     }
 
     /**

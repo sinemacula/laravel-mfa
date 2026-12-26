@@ -12,6 +12,7 @@ use SineMacula\Laravel\Mfa\Attempts\ChallengeCounters;
 use SineMacula\Laravel\Mfa\Codes\DeliveredCodes;
 use SineMacula\Laravel\Mfa\Drivers\EmailDriver;
 use SineMacula\Laravel\Mfa\Drivers\TotpDriver;
+use SineMacula\Laravel\Mfa\Enrollment\BootstrapOffers;
 use SineMacula\Laravel\Mfa\Enrollment\EnrollmentAuthority;
 use SineMacula\Laravel\Mfa\Enrollment\EnrollmentConfirmation;
 use SineMacula\Laravel\Mfa\Enrollment\EnrollmentConfirmer;
@@ -35,6 +36,7 @@ use Tests\Fixtures\Enrollment\Concerns\ArrangesEnrollment;
  * @internal
  */
 #[CoversClass(MfaManager::class)]
+#[CoversClass(BootstrapOffers::class)]
 #[CoversClass(EnrollmentStarter::class)]
 #[CoversClass(EnrollmentConfirmer::class)]
 #[CoversClass(EnrollmentAuthority::class)]
@@ -59,6 +61,31 @@ final class EnrollmentQueryBudgetTest extends PerformanceContractTestCase
         parent::setUp();
 
         $this->arrangeVerification();
+    }
+
+    /**
+     * One read of the factors and one of the generation, however many types
+     * bootstrap lists, and no second read once a factor is confirmed.
+     *
+     * @return void
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
+     */
+    public function testTheBootstrapTypes(): void
+    {
+        $user = $this->bootstrapPerson();
+
+        $caller = Callers::current();
+
+        self::assertSame(['totp', 'email'], $this->assertQueryBudget(2, 0, fn (): array => $this->mfa()->bootstrapEnrollmentTypes($caller)));
+
+        $this->enableApplication(['bootstrap' => ['enabled' => true, 'types' => ['totp']]]);
+
+        self::assertSame(['totp'], $this->assertQueryBudget(2, 0, fn (): array => $this->mfa()->bootstrapEnrollmentTypes($caller)));
+
+        $this->totpFactor($user);
+
+        self::assertSame([], $this->assertQueryBudget(1, 0, fn (): array => $this->mfa()->bootstrapEnrollmentTypes($caller)));
     }
 
     /**

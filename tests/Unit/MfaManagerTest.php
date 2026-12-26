@@ -13,6 +13,7 @@ use SineMacula\Laravel\Mfa\Context\AuthenticationContextContributor;
 use SineMacula\Laravel\Mfa\Context\CallerContext;
 use SineMacula\Laravel\Mfa\Context\ClientContext;
 use SineMacula\Laravel\Mfa\Contracts\FactorDriver;
+use SineMacula\Laravel\Mfa\Enrollment\BootstrapOffers;
 use SineMacula\Laravel\Mfa\Enrollment\EnrollmentConfirmation;
 use SineMacula\Laravel\Mfa\Enrollment\EnrollmentRequest;
 use SineMacula\Laravel\Mfa\Enrollment\EnrollmentService;
@@ -161,6 +162,7 @@ final class MfaManagerTest extends TestCase
 
         $request = EnrollmentRequest::totp('person@example.test');
 
+        yield 'bootstrapEnrollmentTypes' => ['bootstrapEnrollmentTypes', BootstrapOffers::class, 'types', [$caller], ['totp']];
         yield 'startEnrollment' => ['startEnrollment', EnrollmentService::class, 'start', [$caller, $request], EnrollmentStart::refused(FailureReason::NOT_FOUND)];
         $unconfirmed = EnrollmentConfirmation::failed(FailureReason::NOT_FOUND);
 
