@@ -33,6 +33,7 @@ use Illuminate\Support\Facades\Facade;
  * @method static \SineMacula\Laravel\Mfa\Passkeys\AssertionRequest requestAssertion(\SineMacula\Laravel\Mfa\Context\CallerContext $caller, mixed $factorId, ?\SineMacula\Laravel\Mfa\Enums\Purpose $purpose = null)
  * @method static \SineMacula\Laravel\Mfa\Passkeys\AssertionRequest requestPasskeyAssertion(\SineMacula\Laravel\Mfa\Context\CallerContext $caller, ?\SineMacula\Laravel\Mfa\Enums\Purpose $purpose = null)
  * @method static \SineMacula\Laravel\Mfa\Verification\VerificationResult verify(\SineMacula\Laravel\Mfa\Context\CallerContext $caller, \SineMacula\Laravel\Mfa\Verification\Submission $submission, ?\SineMacula\Laravel\Mfa\Enums\Purpose $purpose = null)
+ * @method static list<string> bootstrapEnrollmentTypes(\SineMacula\Laravel\Mfa\Context\CallerContext $caller)
  * @method static \SineMacula\Laravel\Mfa\Enrollment\EnrollmentStart startEnrollment(\SineMacula\Laravel\Mfa\Context\CallerContext $caller, \SineMacula\Laravel\Mfa\Enrollment\EnrollmentRequest $request)
  * @method static \SineMacula\Laravel\Mfa\Enrollment\EnrollmentConfirmation confirmEnrollment(\SineMacula\Laravel\Mfa\Context\CallerContext $caller, \SineMacula\Laravel\Mfa\Secrets\RevealedSecret|string $grant, string $code)
  * @method static \SineMacula\Laravel\Mfa\Codes\SendResult resendEnrollmentCode(\SineMacula\Laravel\Mfa\Context\CallerContext $caller, \SineMacula\Laravel\Mfa\Secrets\RevealedSecret|string $grant)

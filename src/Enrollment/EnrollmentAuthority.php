@@ -12,13 +12,17 @@ use SineMacula\Laravel\Mfa\Applications\ApplicationSettings;
 use SineMacula\Laravel\Mfa\Context\Caller;
 use SineMacula\Laravel\Mfa\Context\CallerContextResolver;
 use SineMacula\Laravel\Mfa\Context\PendingContext;
+use SineMacula\Laravel\Mfa\Contracts\CombinationPolicy;
 use SineMacula\Laravel\Mfa\Contracts\EloquentFactor;
+use SineMacula\Laravel\Mfa\Contracts\FactorDriver;
 use SineMacula\Laravel\Mfa\Enums\EnrollmentAuthorization;
 use SineMacula\Laravel\Mfa\Enums\FactorChange;
 use SineMacula\Laravel\Mfa\Enums\FailureReason;
 use SineMacula\Laravel\Mfa\Enums\PendingAction;
 use SineMacula\Laravel\Mfa\Enums\Purpose;
 use SineMacula\Laravel\Mfa\Exceptions\OperationRefusedException;
+use SineMacula\Laravel\Mfa\Factors\FactorChannel;
+use SineMacula\Laravel\Mfa\Proofs\Proof;
 use SineMacula\Laravel\Mfa\Requirements\FactorChanges;
 
 /**
@@ -83,6 +87,48 @@ final readonly class EnrollmentAuthority
         $this->assertLimits($application, $type, $factors);
 
         return $authority;
+    }
+
+    /**
+     * The types a pending session's bootstrap would enrol. Limits are not
+     * asked, as an identity with no confirmed factor is under them all.
+     *
+     * @formatter:off
+     *
+     * @param  \SineMacula\Laravel\Mfa\Context\PendingContext  $pending
+     * @param  \Illuminate\Database\Eloquent\Collection<int, \Illuminate\Database\Eloquent\Model&\SineMacula\Laravel\Mfa\Contracts\EloquentFactor>  $factors
+     * @return list<string>
+     *
+     * @formatter:on
+     *
+     * @throws \InvalidArgumentException
+     */
+    public function bootstrapTypes(PendingContext $pending, Collection $factors): array
+    {
+        $settings = new ApplicationSettings($this->config, $pending->application);
+        $none     = self::confirmedOf($factors)->isEmpty();
+
+        return array_values(array_filter(
+            $settings->bootstrapTypes(),
+            static fn (string $type): bool => self::bootstrapRefusal($settings, $type, $none) === null,
+        ));
+    }
+
+    /**
+     * Whether a new factor may follow the first one, as the combination policy
+     * says; without a destination, on a channel no other factor shares.
+     *
+     * @param  \SineMacula\Laravel\Mfa\Proofs\Proof  $firstFactor
+     * @param  \SineMacula\Laravel\Mfa\Contracts\FactorDriver  $driver
+     * @param  ?string  $destination
+     * @return bool
+     *
+     * @throws \Illuminate\Contracts\Container\BindingResolutionException
+     * @throws \InvalidArgumentException
+     */
+    public function mayFollow(Proof $firstFactor, FactorDriver $driver, #[\SensitiveParameter] ?string $destination): bool
+    {
+        return $this->container->make(CombinationPolicy::class)->accepts($firstFactor, FactorChannel::prospective($driver->channelKind(), $destination));
     }
 
     /**
@@ -194,19 +240,37 @@ final readonly class EnrollmentAuthority
      */
     private static function assertBootstrap(ApplicationSettings $settings, string $type, bool $none): void
     {
-        OperationRefusedException::unless($none, FailureReason::NOT_FRESH, 'The identity has a confirmed factor, so the pending session must verify it.');
+        $refusal = self::bootstrapRefusal($settings, $type, $none);
 
-        OperationRefusedException::unless(
-            $settings->allowsBootstrap(),
-            FailureReason::MFA_ENROLLMENT_REQUIRED,
-            'The application does not allow a pending session to enrol its first factor.',
-        );
+        if ($refusal !== null) {
+            throw $refusal;
+        }
+    }
 
-        OperationRefusedException::unless(
-            in_array($type, $settings->bootstrapTypes(), true),
-            FailureReason::TYPE_NOT_ENABLED,
-            sprintf('The application does not allow bootstrap enrolment of [%s].', $type),
-        );
+    /**
+     * Why bootstrap would not enrol the type, or `null`.
+     *
+     * @param  \SineMacula\Laravel\Mfa\Applications\ApplicationSettings  $settings
+     * @param  string  $type
+     * @param  bool  $none
+     * @return ?\SineMacula\Laravel\Mfa\Exceptions\OperationRefusedException
+     *
+     * @throws \InvalidArgumentException
+     */
+    private static function bootstrapRefusal(ApplicationSettings $settings, string $type, bool $none): ?OperationRefusedException
+    {
+        return match (true) {
+            !$none                        => new OperationRefusedException(FailureReason::NOT_FRESH, 'The identity has a confirmed factor, so the pending session must verify it.'),
+            !$settings->allowsBootstrap() => new OperationRefusedException(
+                FailureReason::MFA_ENROLLMENT_REQUIRED,
+                'The application does not allow a pending session to enrol its first factor.',
+            ),
+            !in_array($type, $settings->bootstrapTypes(), true) => new OperationRefusedException(
+                FailureReason::TYPE_NOT_ENABLED,
+                sprintf('The application does not allow bootstrap enrolment of [%s].', $type),
+            ),
+            default => null,
+        };
     }
 
     /**

@@ -187,7 +187,7 @@ registers it with the container, and the classes only it uses:
 | `Context`       | `CallerContext`, `ClientContext`, `PendingContext`, the defaults, and `AuthenticationContextContributor`          |
 | `Passkeys`      | The change gate, `PasskeyRegistration`, `CredentialId`, assertions and the unavailable gateway                    |
 | `Seams`         | Defaults that read nothing of the package: `RefusingReauthenticator`                                              |
-| `Enrollment`    | `startEnrollment()`, `confirmEnrollment()`, what they answer and `EnrollmentSettings`                             |
+| `Enrollment`    | `bootstrapEnrollmentTypes()`, `startEnrollment()`, `confirmEnrollment()`, what they answer, `EnrollmentSettings`  |
 | `Lifecycle`     | Removing, resetting, unlocking, forgetting and pruning, and `LifecycleSettings`                                   |
 | `RecoveryCodes` | `generateRecoveryCodes()`, `recoveryCodeStatus()` and `RecoveryCodeSettings`                                      |
 | `Attempts`      | `AttemptService`, and `ChallengeCounters`, the counts a challenge owner reports into                              |
@@ -270,11 +270,12 @@ serves only the action it needs (`mfa.list_factors` for `factors()`, `factor()`,
 `recoveryCodeStatus()`, `mfa.send_code` for `sendCode()`, `mfa.verify` for `verify()`, `requestAssertion()` and
 `requestPasskeyAssertion()`), as the pending session's own identity; anything else gets nothing, never the guard's user
 in its place. Starting, resending and cancelling an enrolment need `mfa.start_bootstrap_enrollment`, and confirming one
-`mfa.confirm_bootstrap_enrollment`. Generating recovery codes, renaming, preferring or removing a factor and `proofs()`
-serve active sessions only. A code is sent or checked only for a binding that is exactly the caller's own, on its
-application and its session. A resolver answers `null` from `fromRequest()` for a request that does not authenticate
-with a pending credential, reports one that is missing or does not validate by throwing an `AuthenticationException`,
-and reports a session that no longer stands by answering `null` from `revalidate()`.
+and `bootstrapEnrollmentTypes()` need `mfa.confirm_bootstrap_enrollment`. Generating recovery codes, renaming,
+preferring or removing a factor and `proofs()` serve active sessions only. A code is sent or checked only for a binding
+that is exactly the caller's own, on its application and its session. A resolver answers `null` from `fromRequest()` for
+a request that does not authenticate with a pending credential, reports one that is missing or does not validate by
+throwing an `AuthenticationException`, and reports a session that no longer stands by answering `null` from
+`revalidate()`.
 
 ## Seams with an authentication layer
 

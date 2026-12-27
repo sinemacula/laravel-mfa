@@ -17,6 +17,10 @@ for the session. The API is in [Enrolment](../guides/enrollment.md).
   when the gate says; the package refuses a grant it gives no end in the future. The default ends a step-up when
   `FreshnessGate::freshUntil(mfa.add_factor)` says, and a reauthentication five minutes after it was proved. The
   bootstrap path, which never asks the gate, ends when `PendingContext::$expiresAt` says.
+- `BootstrapOffers::types()` answers which types a pending session could enrol, by the bootstrap rule and combination
+  check in `EnrollmentAuthority` that an enrolment is held to. It takes no lock and reads the factors once, whatever the
+  types, so nothing may rely on it as authority. Active sessions get none: the bound `FactorChangeGate` decides theirs
+  inside a transaction and may throw, which a read cannot do for it.
 - `expires_at` is the earlier of `now + mfa.enrollment.ttl_minutes` and that instant, floored to the second as it is
   stored, and a deadline past after flooring is `not_fresh`. It is written once, by the start, and never again. A grant
   is live only while `expires_at` is ahead and the verification generation it recorded is the identity's current one.
@@ -123,7 +127,7 @@ for the session. The API is in [Enrolment](../guides/enrollment.md).
 ## Implementation Anchors
 
 - `src/Enrollment/EnrollmentService.php`, `EnrollmentStarter.php`, `EnrollmentConfirmer.php`, `PendingEnrollments.php`,
-  `EnrollmentAuthority.php`, `GrantAuthority.php`, `EnrollmentGrant.php`, `EnrollmentRequest.php`,
+  `BootstrapOffers.php`, `EnrollmentAuthority.php`, `GrantAuthority.php`, `EnrollmentGrant.php`, `EnrollmentRequest.php`,
   `EnrollmentStart.php`, `EnrollmentConfirmation.php`, `EnrollmentSettings.php`.
 - `src/Enums/EnrollmentAuthorization.php`, `src/Models/Enrollment.php`, its migration.
 - `src/Contracts/FreshnessGate.php` (`freshUntil()`), `src/Contracts/ProvisioningDriver.php`,
@@ -143,7 +147,7 @@ for the session. The API is in [Enrolment](../guides/enrollment.md).
   `testAPolicyThatCannotSayRefusesTheEnrollment`, `testADeadlineIsFlooredToTheSecond`
 - `tests/Feature/Enrollment/GrantBindingEnrollmentConfirmerTest.php`, `OwnerCollationEnrollmentStarterTest.php`,
   `CanceledWriteEnrollmentConfirmerTest.php`, `ProvisionedTypeEnrollmentStarterTest.php`
-- `tests/Feature/Enrollment/GatesEnrollmentStarterTest.php`
+- `tests/Feature/Enrollment/GatesEnrollmentStarterTest.php`, `BootstrapOffersTest.php`
 - `tests/Feature/Enrollment/RechecksEnrollmentConfirmerTest.php`
 - `tests/Feature/Enrollment/OutcomeEnrollmentConfirmerTest.php` `testACompletionsRefusalRollsEverythingBack`,
   `testAShortfallGoesToTheTransition`

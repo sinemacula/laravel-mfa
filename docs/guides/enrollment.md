@@ -100,6 +100,19 @@ pending session expires as the authentication layer sets. Refusing the sign-in i
 Then the application's limits apply (see [Applications](configuration.md#applications)). They count only factors
 enrolled through this application: `limits.confirmed`, `limits.confirmed_per_type` and `limits.pending`.
 
+`Mfa::bootstrapEnrollmentTypes($caller)` lists the types a pending session could enrol as its first factor, so a client
+can be told what to offer:
+
+```php
+$types = Mfa::bootstrapEnrollmentTypes($caller); // ['totp', 'email']
+```
+
+It applies the bootstrap conditions above, and leaves out a type the session's credential does not allow it to enrol: a
+passkey needs `mfa.confirm_bootstrap_enrollment`, and any other type `mfa.start_bootstrap_enrollment` as well. It is a
+hint, since enrolling judges everything again. It does not look at lockouts, throttles, send caps or the pending limit,
+and a delivered type is listed though a destination may still be refused. An empty list means there is nothing to offer,
+not that the session owes nothing, and it is always empty on an active session.
+
 Starting again replaces. Any pending factor of the same type through this application is discarded, from any session,
 with its secret and its grant, and expired ones through this application go with it. Its delivered codes stay: the send
 caps count what a destination and an identity were sent, and a new first code waits out the cooldown since the last

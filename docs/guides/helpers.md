@@ -90,6 +90,7 @@ purpose rule: there is no separate helper to redeem one.
 
 | Helper                                      | Returns                  | Serves     | On a pending session               |
 |---------------------------------------------|--------------------------|------------|------------------------------------|
+| `bootstrapEnrollmentTypes($caller)`         | `list<string>`           | The caller | `mfa.confirm_bootstrap_enrollment` |
 | `startEnrollment($caller, $request)`        | `EnrollmentStart`        | The caller | `mfa.start_bootstrap_enrollment`   |
 | `confirmEnrollment($caller, $grant, $code)` | `EnrollmentConfirmation` | The caller | `mfa.confirm_bootstrap_enrollment` |
 | `resendEnrollmentCode($caller, $grant)`     | `SendResult`             | The caller | `mfa.start_bootstrap_enrollment`   |
