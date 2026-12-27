@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/sinemacula/laravel-mfa/compare/v0.7.0...v0.8.0) (2026-12-27)
+
+
+### Features
+
+* list the factor types a pending sign-in could enrol ([#283](https://github.com/sinemacula/laravel-mfa/issues/283)) ([8b81574](https://github.com/sinemacula/laravel-mfa/commit/8b815743de712d3f61dcc8028ccc45ac37cb7086))
+
 ## [0.7.0](https://github.com/sinemacula/laravel-mfa/compare/v0.6.1...v0.7.0) (2026-12-22)
 
 
