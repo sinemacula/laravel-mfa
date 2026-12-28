@@ -300,7 +300,9 @@ final readonly class VerificationService
         } catch (SignInChangedException $exception) {
             return VerificationResult::failed($exception->reason, 'The sign-in the verification was made for changed.');
         } catch (RefusedUnderLockException $exception) {
-            return CheckOutcome::refused($exception->refusal->reason, $exception->refusal->getMessage(), challengeId: $exception->challengeId);
+            $refusal = $exception->refusal;
+
+            return CheckOutcome::refused($refusal->reason, $refusal->getMessage(), challengeId: $exception->challengeId, cause: $refusal->cause);
         }
 
         return $outcome->lockout === null ? $settled : CheckOutcome::refused(FailureReason::LOCKED, $outcome->lockout->detail(), $outcome->lockout->until);
@@ -551,7 +553,7 @@ final readonly class VerificationService
             $summary === null ? null : ($check->challengeId ?? $submission->challengeId),
         ));
 
-        return VerificationResult::failed($reason, $check->detail, $check->lockedUntil);
+        return VerificationResult::failed($reason, $check->detail, $check->lockedUntil, $check->cause);
     }
 
     /**

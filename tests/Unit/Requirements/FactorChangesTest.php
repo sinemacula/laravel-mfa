@@ -22,6 +22,7 @@ use Tests\Fixtures\Identities\TestUser;
 use Tests\Fixtures\Requirements\RefusingFreshnessGate;
 use Tests\Fixtures\Requirements\ScriptedFactorChangeGate;
 use Tests\Fixtures\Requirements\SignInProofs;
+use Tests\Fixtures\Seams\Enums\SessionRefusal;
 use Tests\TestCase;
 
 /**
@@ -150,7 +151,7 @@ final class FactorChangesTest extends TestCase
     }
 
     /**
-     * With its reason and detail.
+     * With its reason, detail and cause.
      *
      * @return void
      *
@@ -158,7 +159,9 @@ final class FactorChangesTest extends TestCase
      */
     public function testABoundGatesRefusalIsThePackages(): void
     {
-        $this->bind(new ScriptedFactorChangeGate(refusal: new OperationRefusedException(FailureReason::LAST_FACTOR, 'The layer refuses.')));
+        $refusal = new OperationRefusedException(FailureReason::LAST_FACTOR, 'The layer refuses.', cause: SessionRefusal::CROSS_SITE_REQUEST);
+
+        $this->bind(new ScriptedFactorChangeGate(refusal: $refusal));
 
         try {
             $this->allowed(FactorChange::GENERATE_RECOVERY_CODES);
@@ -166,6 +169,7 @@ final class FactorChangesTest extends TestCase
         } catch (OperationRefusedException $exception) {
             self::assertSame(FailureReason::LAST_FACTOR, $exception->reason);
             self::assertSame('The layer refuses.', $exception->getMessage());
+            self::assertSame(SessionRefusal::CROSS_SITE_REQUEST, $exception->cause);
             self::assertTrue($exception->byPackage);
         }
     }

@@ -28,6 +28,7 @@ final readonly class CheckOutcome
      * @param  ?\SineMacula\Laravel\Mfa\Assurance\ObservedProperties  $properties
      * @param  ?string  $challengeId
      * @param  ?int  $remaining
+     * @param  ?\BackedEnum  $cause
      */
     private function __construct(
 
@@ -51,6 +52,9 @@ final readonly class CheckOutcome
 
         /** Recovery codes left unused by a passed redemption. */
         public ?int $remaining = null,
+
+        /** The refusing layer's own reason, when a seam refused with one. */
+        public ?\BackedEnum $cause = null,
     ) {}
 
     /**
@@ -79,11 +83,12 @@ final readonly class CheckOutcome
      * @param  string  $detail
      * @param  ?\Carbon\CarbonImmutable  $lockedUntil
      * @param  ?string  $challengeId
+     * @param  ?\BackedEnum  $cause
      * @return self
      */
-    public static function refused(FailureReason $reason, string $detail, ?CarbonImmutable $lockedUntil = null, ?string $challengeId = null): self
+    public static function refused(FailureReason $reason, string $detail, ?CarbonImmutable $lockedUntil = null, ?string $challengeId = null, ?\BackedEnum $cause = null): self
     {
-        return new self($reason, $detail, false, $lockedUntil, null, $challengeId);
+        return new self($reason, $detail, false, $lockedUntil, null, $challengeId, cause: $cause);
     }
 
     /**

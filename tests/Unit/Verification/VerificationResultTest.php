@@ -14,6 +14,7 @@ use SineMacula\Laravel\Mfa\Enums\AssuranceLevel;
 use SineMacula\Laravel\Mfa\Enums\ChannelKind;
 use SineMacula\Laravel\Mfa\Enums\FailureReason;
 use SineMacula\Laravel\Mfa\Verification\VerificationResult;
+use Tests\Fixtures\Seams\Enums\SessionRefusal;
 use Tests\Fixtures\Verification\Dumps;
 use Tests\Unit\Concerns\BuildsProofs;
 
@@ -233,6 +234,19 @@ final class VerificationResultTest extends TestCase
         self::assertSame('locked', $locked['reason']);
         self::assertSame('2026-11-01T10:15:00+00:00', $locked['locked_until']);
         self::assertStringNotContainsString('Secret detail.', (string) json_encode($locked));
+    }
+
+    /**
+     * @return void
+     */
+    public function testAFailureCarriesItsCauseOutsideItsJson(): void
+    {
+        $failed = VerificationResult::failed(FailureReason::NOT_ACCEPTED, 'Refused.', cause: SessionRefusal::CROSS_SITE_REQUEST);
+
+        self::assertSame(SessionRefusal::CROSS_SITE_REQUEST, $failed->cause());
+        self::assertSame(SessionRefusal::CROSS_SITE_REQUEST, $failed->withCompletion(null)->cause());
+        self::assertNull(VerificationResult::failed(FailureReason::NOT_ACCEPTED, 'Refused.')->cause());
+        self::assertStringNotContainsString('cross_site_request', (string) json_encode($failed));
     }
 
     /**

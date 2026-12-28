@@ -139,7 +139,7 @@ final readonly class FactorChanges
         } catch (OperationRefusedException $refusal) {
             $marked = $refusal->byPackage || $gate instanceof ConfiguredFactorChangeGate;
 
-            self::refuse($marked ? $refusal : OperationRefusedException::byPackage($refusal->reason, $refusal->getMessage()));
+            self::refuse($marked ? $refusal : new OperationRefusedException($refusal->reason, $refusal->getMessage(), true, $refusal->cause));
         }
     }
 

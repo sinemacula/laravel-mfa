@@ -167,7 +167,7 @@ final readonly class EnrollmentConfirmer
         } catch (SignInChangedException $exception) {
             return EnrollmentConfirmation::failed($exception->reason);
         } catch (RefusedUnderLockException $exception) {
-            return $this->failed($caller, $binding, $summary, $exception->refusal->reason, $exception->challengeId);
+            return $this->failed($caller, $binding, $summary, $exception->refusal->reason, $exception->challengeId, cause: $exception->refusal->cause);
         }
 
         return $outcome->lockout === null ? $settled : $this->failed($caller, $binding, $summary, FailureReason::LOCKED, null, $outcome->lockout->until);
@@ -473,6 +473,7 @@ final readonly class EnrollmentConfirmer
      * @param  \SineMacula\Laravel\Mfa\Enums\FailureReason  $reason
      * @param  ?string  $challengeId
      * @param  ?\Carbon\CarbonImmutable  $lockedUntil
+     * @param  ?\BackedEnum  $cause
      * @return \SineMacula\Laravel\Mfa\Enrollment\EnrollmentConfirmation
      *
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
@@ -485,6 +486,7 @@ final readonly class EnrollmentConfirmer
         FailureReason $reason,
         ?string $challengeId = null,
         ?CarbonImmutable $lockedUntil = null,
+        ?\BackedEnum $cause = null,
     ): EnrollmentConfirmation {
         $this->events->dispatch(new VerificationFailed(
             $this->events->context($caller->identity, $binding->application, $caller->client, $binding->sessionId),
@@ -495,7 +497,7 @@ final readonly class EnrollmentConfirmer
             $challengeId,
         ));
 
-        return EnrollmentConfirmation::failed($reason, $lockedUntil);
+        return EnrollmentConfirmation::failed($reason, $lockedUntil, cause: $cause);
     }
 
     /**

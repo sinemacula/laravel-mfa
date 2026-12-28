@@ -38,11 +38,12 @@ package's side of them in its [Further factors][auth-further-factors] guide.
   $result)`), so the client the verification was served to, with its same-site facts, reaches the session write;
   `complete()` refuses a caller with no pending session. They are the last write of a verification's transaction, and
   refuse by throwing an `OperationRefusedException` with a reason, which rolls the verification back and is answered as
-  a failed result; anything else they throw propagates. Returning means the proof was accepted, a session still pending
-  included, and what they return is opaque to this package and reaches the caller as `VerificationResult::completion()`,
-  so an authentication layer's tokens need no request state kept anywhere and no reference to a sibling class. Turning
-  that layer's refused result into a throw is the adapter's job. The rollback holds only when the adapter's writes share
-  the storage connection.
+  a failed result; anything else they throw propagates. The exception may carry the layer's own reason as its `cause`,
+  opaque to this package, which the failed result answers from `cause()`. Returning means the proof was accepted, a
+  session still pending included, and what they return is opaque to this package and reaches the caller as
+  `VerificationResult::completion()`, so an authentication layer's tokens need no request state kept anywhere and no
+  reference to a sibling class. Turning that layer's refused result into a throw is the adapter's job. The rollback
+  holds only when the adapter's writes share the storage connection.
 - Results cross the seams as structured values, never reduced to `amr`.
 - Every seam has a default that works without an authentication layer and fails closed, bound by the `*Bindings` class
   of the capability whose state it reads (or `Seams\SeamBindings` for one that reads nothing of the package) only when
