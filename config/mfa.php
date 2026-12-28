@@ -56,7 +56,7 @@ return [
 
     /*
     |---------------------------------------------------------------------------
-    | Factor model
+    | Factor Model
     |---------------------------------------------------------------------------
     |
     | The factor model, an Eloquent model implementing `EloquentFactor`, and
@@ -71,7 +71,7 @@ return [
 
     /*
     |---------------------------------------------------------------------------
-    | Identity state
+    | Identity State
     |---------------------------------------------------------------------------
     |
     | The table holding one row of factor state per identity, also used as its
@@ -104,7 +104,7 @@ return [
 
     /*
     |---------------------------------------------------------------------------
-    | Delivered codes
+    | Delivered Codes
     |---------------------------------------------------------------------------
     |
     | Codes sent by SMS or email: digits (6 to 10), lifetime (1 to 10 minutes),
@@ -131,7 +131,7 @@ return [
 
     /*
     |---------------------------------------------------------------------------
-    | Recovery codes
+    | Recovery Codes
     |---------------------------------------------------------------------------
     |
     | The model (implementing `RecoveryCode`) and table; codes per set (1 to
