@@ -10,6 +10,7 @@ use SineMacula\Laravel\Mfa\Enrollment\EnrollmentConfirmation;
 use SineMacula\Laravel\Mfa\Enums\FactorStatus;
 use SineMacula\Laravel\Mfa\Enums\FailureReason;
 use SineMacula\Laravel\Mfa\Factors\FactorSummary;
+use Tests\Fixtures\Seams\Enums\SessionRefusal;
 use Tests\Fixtures\Verification\Dumps;
 
 /**
@@ -35,6 +36,18 @@ final class EnrollmentConfirmationTest extends TestCase
         self::assertSame($completion, $confirmation->completion());
         self::assertNull(EnrollmentConfirmation::confirmed(self::factor())->completion());
         self::assertNull(EnrollmentConfirmation::failed(FailureReason::NOT_FOUND)->completion());
+    }
+
+    /**
+     * @return void
+     */
+    public function testAFailureCarriesItsCauseOutsideItsJson(): void
+    {
+        $failed = EnrollmentConfirmation::failed(FailureReason::NOT_ACCEPTED, cause: SessionRefusal::CROSS_SITE_REQUEST);
+
+        self::assertSame(SessionRefusal::CROSS_SITE_REQUEST, $failed->cause());
+        self::assertNull(EnrollmentConfirmation::failed(FailureReason::NOT_ACCEPTED)->cause());
+        self::assertStringNotContainsString('cross_site_request', (string) json_encode($failed));
     }
 
     /**

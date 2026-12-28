@@ -31,6 +31,7 @@ final readonly class VerificationResult implements \JsonSerializable
      * @param  ?string  $type
      * @param  bool  $refreshesMultifactor
      * @param  ?object  $completion
+     * @param  ?\BackedEnum  $cause
      */
     private function __construct(
 
@@ -61,6 +62,9 @@ final readonly class VerificationResult implements \JsonSerializable
         // What the completion seam returned, opaque to this package.
         #[\SensitiveParameter]
         ?object $completion = null,
+
+        /** The refusing seam's own reason. */
+        private ?\BackedEnum $cause = null,
     ) {
         $this->completion = new \SensitiveParameterValue($completion);
     }
@@ -116,11 +120,12 @@ final readonly class VerificationResult implements \JsonSerializable
      * @param  \SineMacula\Laravel\Mfa\Enums\FailureReason  $reason
      * @param  string  $detail
      * @param  ?\Carbon\CarbonImmutable  $lockedUntil
+     * @param  ?\BackedEnum  $cause
      * @return self
      *
      * @throws \InvalidArgumentException
      */
-    public static function failed(FailureReason $reason, string $detail, ?CarbonImmutable $lockedUntil = null): self
+    public static function failed(FailureReason $reason, string $detail, ?CarbonImmutable $lockedUntil = null, ?\BackedEnum $cause = null): self
     {
         if (trim($detail) === '') {
             throw new \InvalidArgumentException('The detail of a failed verification must not be blank.');
@@ -130,7 +135,7 @@ final readonly class VerificationResult implements \JsonSerializable
             throw new \InvalidArgumentException(sprintf('Only a failure of reason [locked] carries the time a lockout lifts, not [%s].', $reason->value));
         }
 
-        return new self(reason: $reason, detail: $detail, lockedUntil: $lockedUntil);
+        return new self(reason: $reason, detail: $detail, lockedUntil: $lockedUntil, cause: $cause);
     }
 
     /**
@@ -139,7 +144,18 @@ final readonly class VerificationResult implements \JsonSerializable
      */
     public function withCompletion(#[\SensitiveParameter] ?object $completion): self
     {
-        return new self($this->proof, $this->evaluation, $this->reason, $this->detail, $this->lockedUntil, $this->amr, $this->type, $this->refreshesMultifactor, $completion);
+        return new self(
+            $this->proof,
+            $this->evaluation,
+            $this->reason,
+            $this->detail,
+            $this->lockedUntil,
+            $this->amr,
+            $this->type,
+            $this->refreshesMultifactor,
+            $completion,
+            $this->cause,
+        );
     }
 
     /**
@@ -149,6 +165,17 @@ final readonly class VerificationResult implements \JsonSerializable
     {
         /** @var ?object */
         return $this->completion->getValue();
+    }
+
+    /**
+     * The refusing seam's own reason, such as an authentication layer's; `null`
+     * when it gave none or this package refused.
+     *
+     * @return ?\BackedEnum
+     */
+    public function cause(): ?\BackedEnum
+    {
+        return $this->cause;
     }
 
     /**
@@ -168,8 +195,8 @@ final readonly class VerificationResult implements \JsonSerializable
     }
 
     /**
-     * What a caller may be told; never the destination, the completion or the
-     * detail.
+     * What a caller may be told; never the destination, the completion, the
+     * detail or the cause.
      *
      * @return array<string, mixed>
      */

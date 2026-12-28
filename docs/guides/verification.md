@@ -156,6 +156,7 @@ A factor that delivers no codes answers `not_found`. A delivered factor must nam
 | `reason`      | The `Enums\FailureReason`, which is what a caller may be told                                          |
 | `detail`      | What happened in detail, for logs only                                                                 |
 | `lockedUntil` | For `locked` only, when it lifts; none at the failure ceiling, which does not lift by itself           |
+| `cause()`     | The refusing seam's own reason, when it gave one; not in the JSON                                      |
 
 A successful verification whose `evaluation` does not yet meet the requirement is still a success: the proof is kept,
 and the caller asks for the next factor. A requirement of an operation is not part of `verify()`: ask
@@ -230,6 +231,8 @@ final readonly class AuthenticationStepUp implements StepUp
   the TOTP step and the recovery code's use, and the caller gets a failed result. A still-pending outcome is not a
   refusal: it is a successful completion of this submission. Turning a sibling package's refused result into a throw is
   the adapter's job.
+- The exception's optional `cause` is your layer's own reason, a backed enum case. The failed result, an enrolment
+  confirmation's too, answers it from `cause()` and leaves it out of its JSON.
 - Any other throwable propagates to the caller, and rolls back too.
 - The rollback holds only when the adapter's writes share the storage connection. The lock order is the identity, its
   factors, the challenge, then the authentication layer's session row.

@@ -60,6 +60,7 @@ use Tests\Fixtures\Requirements\RecordingCombinationPolicy;
 use Tests\Fixtures\Requirements\SignInProofs;
 use Tests\Fixtures\Requirements\UnacceptingCombinationPolicy;
 use Tests\Fixtures\Seams\CheckingCompletion;
+use Tests\Fixtures\Seams\Enums\SessionRefusal;
 use Tests\Fixtures\Seams\InterruptingProofStore;
 use Tests\Fixtures\Seams\RefusingCompletion;
 use Tests\Fixtures\Verification\Concerns\ArrangesVerification;
@@ -172,12 +173,15 @@ final class CompletionVerificationServiceTest extends TestCase
 
         Factor::query()->update(['consecutive_failures' => 2]);
 
-        $this->container()->instance(StepUp::class, new RefusingCompletion(new OperationRefusedException(FailureReason::NOT_FRESH, 'The adapter refused.')));
+        $refusal = new OperationRefusedException(FailureReason::NOT_FRESH, 'The adapter refused.', cause: SessionRefusal::CROSS_SITE_REQUEST);
+
+        $this->container()->instance(StepUp::class, new RefusingCompletion($refusal));
 
         $result = $this->mfa()->verify(Callers::current(), $submission);
 
         self::assertSame(FailureReason::NOT_FRESH, $result->reason);
         self::assertSame('The adapter refused.', $result->detail);
+        self::assertSame(SessionRefusal::CROSS_SITE_REQUEST, $result->cause());
         self::assertSame(FailureReason::NOT_FRESH, $this->failureReported()->reason);
 
         $stored = Factor::query()->firstOrFail();

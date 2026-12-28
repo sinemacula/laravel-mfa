@@ -70,6 +70,7 @@ use Tests\Fixtures\Enrollment\Concerns\ArrangesEnrollment;
 use Tests\Fixtures\Requirements\FixedFirstFactorResolver;
 use Tests\Fixtures\Requirements\SignInProofs;
 use Tests\Fixtures\Seams\CheckingCompletion;
+use Tests\Fixtures\Seams\Enums\SessionRefusal;
 use Tests\Fixtures\Seams\FreshReauthenticator;
 use Tests\Fixtures\Seams\RecordingSessionTransition;
 use Tests\Fixtures\Seams\RefusingCompletion;
@@ -230,12 +231,15 @@ final class OutcomeEnrollmentConfirmerTest extends TestCase
         $start = $this->startedTotp();
         $code  = $this->appCode($start);
 
-        $this->container()->instance(PendingCompletion::class, new RefusingCompletion(new OperationRefusedException(FailureReason::NOT_ACCEPTED, 'The session refused it.')));
+        $refusal = new OperationRefusedException(FailureReason::NOT_ACCEPTED, 'The session refused it.', cause: SessionRefusal::CROSS_SITE_REQUEST);
+
+        $this->container()->instance(PendingCompletion::class, new RefusingCompletion($refusal));
         $this->forgetReports();
 
         $confirmation = $this->mfa()->confirmEnrollment(Callers::current(), $this->grantOf($start), $code);
 
         self::assertSame(FailureReason::NOT_ACCEPTED, $confirmation->reason);
+        self::assertSame(SessionRefusal::CROSS_SITE_REQUEST, $confirmation->cause());
         self::assertSame([], $confirmation->recoveryCodes);
         self::assertNull($confirmation->verification);
         self::assertSame(['VerificationFailed'], $this->reportedNames());

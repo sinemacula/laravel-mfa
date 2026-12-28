@@ -22,6 +22,7 @@ final class OperationRefusedException extends \RuntimeException
      * @param  \SineMacula\Laravel\Mfa\Enums\FailureReason  $reason
      * @param  string  $detail
      * @param  bool  $byPackage
+     * @param  ?\BackedEnum  $cause
      */
     public function __construct(
 
@@ -33,6 +34,9 @@ final class OperationRefusedException extends \RuntimeException
 
         /** Who refused, not when. */
         public readonly bool $byPackage = false,
+
+        /** The refusing layer's own reason, opaque to this package. */
+        public readonly ?\BackedEnum $cause = null,
     ) {
         parent::__construct($detail);
     }

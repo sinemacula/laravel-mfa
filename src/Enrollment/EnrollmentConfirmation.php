@@ -31,6 +31,7 @@ final readonly class EnrollmentConfirmation
      * @param  ?\Carbon\CarbonImmutable  $lockedUntil
      * @param  bool  $abandoned
      * @param  ?object  $completion
+     * @param  ?\BackedEnum  $cause
      */
     private function __construct(
 
@@ -55,6 +56,9 @@ final readonly class EnrollmentConfirmation
         // Opaque session transition result, on an active session.
         #[\SensitiveParameter]
         ?object $completion = null,
+
+        /** The refusing seam's own reason. */
+        private ?\BackedEnum $cause = null,
     ) {
         $this->completion = new \SensitiveParameterValue($completion);
     }
@@ -79,11 +83,12 @@ final readonly class EnrollmentConfirmation
      * @param  \SineMacula\Laravel\Mfa\Enums\FailureReason  $reason
      * @param  ?\Carbon\CarbonImmutable  $lockedUntil
      * @param  bool  $abandoned
+     * @param  ?\BackedEnum  $cause
      * @return self
      */
-    public static function failed(FailureReason $reason, ?CarbonImmutable $lockedUntil = null, bool $abandoned = false): self
+    public static function failed(FailureReason $reason, ?CarbonImmutable $lockedUntil = null, bool $abandoned = false, ?\BackedEnum $cause = null): self
     {
-        return new self(reason: $reason, lockedUntil: $lockedUntil, abandoned: $abandoned);
+        return new self(reason: $reason, lockedUntil: $lockedUntil, abandoned: $abandoned, cause: $cause);
     }
 
     /**
@@ -96,6 +101,17 @@ final readonly class EnrollmentConfirmation
     {
         /** @var ?object */
         return $this->completion->getValue();
+    }
+
+    /**
+     * The refusing seam's own reason, such as an authentication layer's; `null`
+     * when it gave none or this package refused.
+     *
+     * @return ?\BackedEnum
+     */
+    public function cause(): ?\BackedEnum
+    {
+        return $this->cause;
     }
 
     /**
