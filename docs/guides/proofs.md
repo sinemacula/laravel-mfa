@@ -145,6 +145,12 @@ The generation is a durable counter on the identity's row in the identity states
 it moves on, every proof recorded under an earlier generation stops counting, on every session, at its next read.
 Called inside the identity's factor state transaction, the advance commits or rolls back with the change it belongs to.
 
+Advancing works only with a proof store that keeps the generation each proof was recorded under, as the default store
+does. A store that stamps the current generation on the proofs it reads, such as one reading an authentication layer's
+own session records, keeps counting them, so the advance makes no session verify again. With such a store, revoke the
+identity's sessions through that layer instead, and bind a `SessionRevoker` that does the same for a removal and a
+reset.
+
 Laravel saves the whole session when a request ends and does not serialise a session's requests unless the route asks
 (`Route::block()`), so a request that started before a factor was removed can save its older copy afterwards and put
 the forgotten proofs back on the current session. Serialise the route that removes a factor when that matters.

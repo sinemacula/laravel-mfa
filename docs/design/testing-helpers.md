@@ -64,8 +64,8 @@ is built the way it is, and which test helpers deliberately stay private to the 
   the recorder's word.
 - It dispatches no `Login` and no MFA event; `Authenticated` still fires from `setUser()`. Through the default recorder
   it enrols no factor, and it bypasses no inactivity check, re-enrolment obligation or stricter requirement.
-- It needs the package's migrations, for the generation. Advancing the generation afterwards stops the proofs counting,
-  as it should.
+- It needs the package's migrations, for the generation. Advancing the generation afterwards stops the proofs counting
+  when the store keeps each proof's generation, as the default store does.
 - `Store::start()` is `array_replace($attributes, $handlerData)`, so stored values win when a test carries a session
   cookie with its own `mfa.proofs`.
 - The application given chooses where proofs go, not what the next request resolves.
