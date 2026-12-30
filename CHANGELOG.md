@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/sinemacula/laravel-mfa/compare/v0.9.0...v0.10.0) (2026-12-30)
+
+
+### Features
+
+* report a forgotten identity's factors and recovery codes with IdentityForgotten ([#290](https://github.com/sinemacula/laravel-mfa/issues/290)) ([7e2e555](https://github.com/sinemacula/laravel-mfa/commit/7e2e5558df6b89db28779a55f5d911266f449998))
+
 ## [0.9.0](https://github.com/sinemacula/laravel-mfa/compare/v0.8.0...v0.9.0) (2026-12-28)
 
 
