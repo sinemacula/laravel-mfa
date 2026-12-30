@@ -18,6 +18,7 @@ Every event the package dispatches is a class in `SineMacula\Laravel\Mfa\Events`
 | `FactorDisabled`               | A failure disables a factor, its own or the identity's run at the ceiling   | `factor`, `purpose`                                            |
 | `FactorEnabled`                | An actor enables a factor the failure ceiling disabled                      | `factor`, `actor`                                              |
 | `FactorsReset`                 | Someone resets the identity's factors                                       | `actor`, `reason`, `reenrollmentRequired`, `unreadableFactors` |
+| `IdentityForgotten`            | A deleted identity's factors or recovery codes are deleted with it          | `factors`, `recoveryCodes`, `factorTypes`, `actor`             |
 | `LockoutApplied`               | Failed attempts lock a factor, or the identity across its factors           | `factor` (null for the identity), `lockedUntil`, `purpose`     |
 | `LockoutLifted`                | A lockout is lifted before it ends                                          | `factor` (null for the identity), `actor`                      |
 | `CodeSent`                     | A code is sent by SMS or email                                              | `factor`, `purpose`, `challengeId`                             |
@@ -42,8 +43,8 @@ The names of the events and of their fields are stable once released. `factor` i
 label, masked destination, status, preferred, last use, disabled), `previous` another; `purpose` is an `Enums\Purpose`
 (`sign_in`, `step_up`, `enrollment` and `reauthenticate`); `reason` an `Enums\FailureReason`, except on `FactorsReset`,
 where it is the string the actor gave; `actor` an `Events\Actor` (type and id), set when someone other than the identity
-took the action; `challengeId` the challenge a code or an attempt went through, when it went through one; `type` the
-type proved or tried (`recovery_code` for a recovery code).
+took the action, and on `IdentityForgotten` whoever the caller named; `challengeId` the challenge a code or an attempt
+went through, when it went through one; `type` the type proved or tried (`recovery_code` for a recovery code).
 
 Every event also says what it was for through `$event->purpose()`: the purpose of the attempt, code or proof behind it
 for the events that carry a `purpose` field, `enrollment` for the enrolment events (from `EnrollmentStarted` to

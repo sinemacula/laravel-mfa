@@ -27,6 +27,7 @@ use SineMacula\Laravel\Mfa\Events\FactorEnabled;
 use SineMacula\Laravel\Mfa\Events\FactorRemoved;
 use SineMacula\Laravel\Mfa\Events\FactorRenamed;
 use SineMacula\Laravel\Mfa\Events\FactorsReset;
+use SineMacula\Laravel\Mfa\Events\IdentityForgotten;
 use SineMacula\Laravel\Mfa\Events\LockoutApplied;
 use SineMacula\Laravel\Mfa\Events\LockoutLifted;
 use SineMacula\Laravel\Mfa\Events\PasskeyAssociated;
@@ -63,6 +64,7 @@ use Tests\TestCase;
 #[CoversClass(FactorDisabled::class)]
 #[CoversClass(FactorEnabled::class)]
 #[CoversClass(FactorsReset::class)]
+#[CoversClass(IdentityForgotten::class)]
 #[CoversClass(LockoutApplied::class)]
 #[CoversClass(LockoutLifted::class)]
 #[CoversClass(CodeSent::class)]
@@ -127,6 +129,7 @@ final class EventCatalogTest extends TestCase
         yield 'FactorRemoved' => [static fn (FactorSummary $factor): MfaEvent => new FactorRemoved($context, $factor, $actor), null];
         yield 'FactorDisabled' => [static fn (FactorSummary $factor): MfaEvent => new FactorDisabled($context, $factor, Purpose::SIGN_IN), Purpose::SIGN_IN];
         yield 'FactorsReset' => [static fn (): MfaEvent => new FactorsReset($context, $actor, 'Lost phone', false), null];
+        yield 'IdentityForgotten' => [static fn (): MfaEvent => new IdentityForgotten($context, 2, 10, ['email', 'totp'], $actor), null];
         yield 'LockoutApplied' => [
             static fn (FactorSummary $factor): MfaEvent => new LockoutApplied($context, $factor, CarbonImmutable::now()->addMinutes(15), Purpose::STEP_UP),
             Purpose::STEP_UP,
@@ -232,6 +235,9 @@ final class EventCatalogTest extends TestCase
 
         $reset = new FactorsReset(self::CONTEXT, $actor, 'Lost phone');
         self::assertSame([$actor, 'Lost phone', true, 0], [$reset->actor, $reset->reason, $reset->reenrollmentRequired, $reset->unreadableFactors]);
+
+        $forgotten = new IdentityForgotten(self::CONTEXT, 2, 10, ['email', 'totp']);
+        self::assertSame([2, 10, ['email', 'totp'], null], [$forgotten->factors, $forgotten->recoveryCodes, $forgotten->factorTypes, $forgotten->actor]);
 
         $applied = new LockoutApplied(self::CONTEXT, null, $until, Purpose::SIGN_IN);
         self::assertSame([null, $until, Purpose::SIGN_IN], [$applied->factor, $applied->lockedUntil, $applied->purpose]);

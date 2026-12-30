@@ -14,15 +14,19 @@ event carries is built, and why every event is dispatched only after the change 
 - Every event says what it was for through `MfaEvent::purpose()`: an `Enums\Purpose` field where it varies (codes sent,
   verification, the failure ceiling, lockouts, recovery code use and a low set), `enrollment` for the enrolment events,
   and `null` for a change made outside any verification (renames, preferred factor, removal, reset, lifted lockouts,
-  recovery code sets generated or removed).
+  recovery code sets generated or removed, a forgotten identity).
 - An event carries a factor as a `Factors\FactorSummary` (id, type, label, masked destination, status, preferred, last
   use, disabled), never the model, a secret, a code, a provisioning URI, a credential reference or a full destination,
   so a queued listener can serialise it. Who took an action on someone else's factors is an `Events\Actor`, a type and
   an id.
 - A factor whose stored state cannot be read (a status the package does not know, or a disabled time that is not a
-  time) has no honest summary, so no event carries it. The one flow that removes such a factor, a reset, counts it on
+  time) has no honest summary, so no event carries it. A reset, which removes such a factor, counts it on
   `FactorsReset::$unreadableFactors` instead, so the audit trail still records it; a reset counts a factor whose lockout
   deadline is not a time there too, though its summary can be built.
+- Forgetting a deleted identity is one `IdentityForgotten` with counts, not a `FactorRemoved` for each factor, which
+  would tell a listener to notify someone whose account is going. It counts the rows deleted whatever their status, so
+  an unreadable factor is counted too, and is not dispatched when there was no factor and no recovery code. The model's
+  `deleted` hook names no actor, as the package never reads who is signed in.
 - Verification events carry the purpose and, when the attempt went through a challenge or a passkey's gateway reported
   one, its id, as `CodeSent` does for the challenge it sent. A failure carries the machine-readable
   `Enums\FailureReason`. There is one verification event per attempt, and a check against the whole recovery code set is
