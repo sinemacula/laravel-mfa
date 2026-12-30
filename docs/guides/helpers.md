@@ -117,7 +117,8 @@ purpose rule: there is no separate helper to redeem one.
 
 `removeFactor()` serves active sessions only. The others are told the identity by their caller, so who may call them is
 your authorisation. `resetIdentity()`, `unlockFactor()`, `enableFactor()` and `unlockIdentity()` also take an optional
-`Context\ClientContext` last, the operator's own client, which their events carry.
+`Context\ClientContext` last, the operator's own client, which their events carry. `forgetIdentity()` takes an optional
+`Events\Actor`, then an optional `ClientContext`, for its event.
 
 ### Registry
 

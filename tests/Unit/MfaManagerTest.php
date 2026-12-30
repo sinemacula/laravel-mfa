@@ -180,7 +180,7 @@ final class MfaManagerTest extends TestCase
         yield 'enableFactor' => ['enableFactor', LifecycleService::class, 'enableFactor', [$identity, 'factor-1', $actor, new ClientContext('192.0.2.7')], true];
         yield 'unlockIdentity' => ['unlockIdentity', LifecycleService::class, 'unlockIdentity', [$identity, $actor, null], false];
         yield 'resetIdentity' => ['resetIdentity', IdentityReset::class, 'reset', [$identity, $actor, 'Lost phone.', false, null], null];
-        yield 'forgetIdentity' => ['forgetIdentity', ForgetIdentity::class, 'forget', [$identity], null];
+        yield 'forgetIdentity' => ['forgetIdentity', ForgetIdentity::class, 'forget', [$identity, $actor, new ClientContext('192.0.2.7')], null];
     }
 
     /**

@@ -261,6 +261,7 @@ nothing.
 | Reset   | Each `LockoutLifted`, each `FactorRemoved` or `EnrollmentAbandoned`, `RecoveryCodesRemoved`, `FactorsReset` |
 | Unlock  | `LockoutLifted`, for a live lockout                                                                         |
 | Prune   | `EnrollmentExpired`, for each pending factor discarded                                                      |
+| Forget  | `IdentityForgotten`, when there was a factor or a recovery code                                             |
 
 Every one goes through `Events\EventDispatcher`, once its change commits, and none if it rolls back. See
 [Events](events.md).

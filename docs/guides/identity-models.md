@@ -112,6 +112,12 @@ use SineMacula\Laravel\Mfa\Facades\Mfa;
 Mfa::forgetIdentity($identity);
 ```
 
+Either way one `IdentityForgotten` event says how many factors and recovery codes were deleted, and the factors' types;
+unconfirmed factors and used codes are counted, and nothing is dispatched when there were none. Deleting the model
+cannot say who asked for it. To name them, call `Mfa::forgetIdentity($identity, Actor::of($administrator))` before a
+permanent delete, both in one transaction on the storage connection; the delete then finds nothing left to report. Roll
+the transaction back if the delete is cancelled, or the identity is left without its factors.
+
 The temporary attempt throttles are left to expire: they are keyed by a hash and hold nothing that names the identity.
 
 ## Identities that are not Eloquent models

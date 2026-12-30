@@ -4,16 +4,22 @@ declare(strict_types = 1);
 
 namespace Tests\Unit\Lifecycle;
 
+use Illuminate\Auth\GenericUser;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\CoversClass;
+use SineMacula\Laravel\Mfa\Context\ClientContext;
 use SineMacula\Laravel\Mfa\Database\TableNames;
+use SineMacula\Laravel\Mfa\Events\Actor;
+use SineMacula\Laravel\Mfa\Events\IdentityForgotten;
 use SineMacula\Laravel\Mfa\Facades\Mfa;
 use SineMacula\Laravel\Mfa\Lifecycle\ForgetIdentity;
 use SineMacula\Laravel\Mfa\Models\Factor;
+use SineMacula\Laravel\Mfa\Models\RecoveryCode;
 use SineMacula\Laravel\Mfa\Proofs\ProofOwner;
 use SineMacula\Laravel\Mfa\Support\IdentityType;
 use SineMacula\Laravel\Mfa\Testing\AuthenticatorApp;
@@ -191,6 +197,169 @@ final class ForgetIdentityTest extends TestCase
         $this->container()->make(ForgetIdentity::class)->forget($identity);
 
         self::assertSame($this->eachTableHolding(0), $this->recordCounts($identity));
+    }
+
+    /**
+     * Unconfirmed and unreadable factors and used codes are counted too.
+     *
+     * @return void
+     */
+    public function testReportsOnceWhatItDeleted(): void
+    {
+        $user  = $this->createUser('reported@example.test');
+        $owner = $this->ownerOf($user);
+        $actor = new Actor('admin', '9');
+
+        foreach (['totp' => 'confirmed', 'sms' => 'pending', 'email' => 'confirmed'] as $type => $status) {
+            Factor::query()->create([...$owner, 'type' => $type, 'status' => $status]);
+        }
+
+        $unreadable = Factor::query()->create([...$owner, 'type' => 'email', 'status' => 'confirmed']);
+
+        DB::table(TableNames::of(TableNames::FACTORS))->where('id', $unreadable->id)->update(['status' => 'unknown']);
+
+        RecoveryCode::query()->create([...$owner, 'code_hash' => 'unused', 'generation' => 1]);
+        RecoveryCode::query()->create([...$owner, 'code_hash' => 'used', 'generation' => 1, 'used_at' => now()]);
+
+        $this->giveRecords($this->createUser('other@example.test'));
+
+        Event::fake([IdentityForgotten::class]);
+
+        $this->container()->make(ForgetIdentity::class)->forget($user, $actor, new ClientContext('192.0.2.7', 'Console'));
+        $this->container()->make(ForgetIdentity::class)->forget($user, $actor);
+
+        $event = $this->reported();
+
+        self::assertSame([4, 2, ['email', 'sms', 'totp'], $actor], [$event->factors, $event->recoveryCodes, $event->factorTypes, $event->actor]);
+        self::assertSame([$user->getMorphClass(), (string) $user->id, '192.0.2.7', 'Console'], self::subjectOf($event));
+    }
+
+    /**
+     * @return void
+     *
+     * @throws \Throwable
+     */
+    public function testDeletingAnIdentityModelReportsItWithNoActor(): void
+    {
+        $user = $this->createUser('deleted@example.test');
+
+        $this->giveRecords($user);
+
+        Event::fake([IdentityForgotten::class]);
+
+        $user->delete();
+
+        $event = $this->reported();
+
+        self::assertSame([1, 1, ['totp'], null], [$event->factors, $event->recoveryCodes, $event->factorTypes, $event->actor]);
+        self::assertSame([$user->getMorphClass(), (string) $user->id, null, null], self::subjectOf($event));
+    }
+
+    /**
+     * @return void
+     *
+     * @throws \Throwable
+     */
+    public function testReportsAnIdentityThatCannotHoldFactors(): void
+    {
+        $identity = new GenericUser(['id' => 31]);
+
+        RecoveryCode::query()->create([...$this->ownerOf($identity), 'code_hash' => 'hash', 'generation' => 1]);
+
+        Event::fake([IdentityForgotten::class]);
+
+        $this->container()->make(ForgetIdentity::class)->forget($identity, client: new ClientContext('192.0.2.7', 'Console'));
+
+        $event = $this->reported();
+
+        self::assertSame([0, 1, []], [$event->factors, $event->recoveryCodes, $event->factorTypes]);
+        self::assertSame([GenericUser::class, '31', '192.0.2.7', 'Console'], self::subjectOf($event));
+    }
+
+    /**
+     * A factor alone is reported; its other records alone are not.
+     *
+     * @return void
+     *
+     * @throws \Throwable
+     */
+    public function testReportsNothingWithoutAFactorOrARecoveryCode(): void
+    {
+        $empty    = $this->createUser('empty@example.test');
+        $leftover = $this->createUser('leftover@example.test');
+        $enrolled = $this->createUser('enrolled@example.test');
+
+        $this->giveRecords($leftover);
+
+        DB::table(TableNames::of(TableNames::FACTORS))->delete();
+        DB::table(TableNames::of(TableNames::RECOVERY_CODES))->delete();
+
+        Factor::query()->create([...$this->ownerOf($enrolled), 'type' => 'totp']);
+
+        Event::fake([IdentityForgotten::class]);
+
+        foreach ([$empty, $leftover] as $identity) {
+            $this->container()->make(ForgetIdentity::class)->forget($identity);
+
+            self::assertSame($this->eachTableHolding(0), $this->recordCounts($identity));
+        }
+
+        Event::assertNotDispatched(IdentityForgotten::class);
+
+        $this->container()->make(ForgetIdentity::class)->forget($enrolled);
+
+        self::assertSame([1, 0], [$this->reported()->factors, $this->reported()->recoveryCodes]);
+    }
+
+    /**
+     * @return void
+     *
+     * @throws \Throwable
+     */
+    public function testReportsNothingWhenTheDeleteRollsBack(): void
+    {
+        $user = $this->createUser('kept@example.test');
+
+        $this->giveRecords($user);
+
+        Event::fake([IdentityForgotten::class]);
+
+        DB::beginTransaction();
+
+        $user->delete();
+
+        self::assertSame($this->eachTableHolding(0), $this->recordCounts($user));
+
+        DB::rollBack();
+
+        self::assertSame($this->eachTableHolding(1), $this->recordCounts($user));
+
+        Event::assertNotDispatched(IdentityForgotten::class);
+    }
+
+    /**
+     * @return \SineMacula\Laravel\Mfa\Events\IdentityForgotten
+     */
+    private function reported(): IdentityForgotten
+    {
+        $events = Event::dispatched(IdentityForgotten::class)->flatten();
+
+        self::assertCount(1, $events);
+
+        $event = $events->first();
+
+        self::assertInstanceOf(IdentityForgotten::class, $event);
+
+        return $event;
+    }
+
+    /**
+     * @param  \SineMacula\Laravel\Mfa\Events\IdentityForgotten  $event
+     * @return list<int|string|null>
+     */
+    private static function subjectOf(IdentityForgotten $event): array
+    {
+        return [$event->context['identity_type'], $event->context['identity_id'], $event->context['ip'], $event->context['user_agent']];
     }
 
     /**

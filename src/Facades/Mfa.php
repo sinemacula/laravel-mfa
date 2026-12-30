@@ -45,7 +45,7 @@ use Illuminate\Support\Facades\Facade;
  * @method static bool unlockFactor(\SineMacula\Laravel\Mfa\Contracts\MultiFactorAuthenticatable $identity, mixed $factorId, \SineMacula\Laravel\Mfa\Events\Actor $actor, ?\SineMacula\Laravel\Mfa\Context\ClientContext $client = null)
  * @method static bool enableFactor(\SineMacula\Laravel\Mfa\Contracts\MultiFactorAuthenticatable $identity, mixed $factorId, \SineMacula\Laravel\Mfa\Events\Actor $actor, ?\SineMacula\Laravel\Mfa\Context\ClientContext $client = null)
  * @method static bool unlockIdentity(\SineMacula\Laravel\Mfa\Contracts\MultiFactorAuthenticatable $identity, \SineMacula\Laravel\Mfa\Events\Actor $actor, ?\SineMacula\Laravel\Mfa\Context\ClientContext $client = null)
- * @method static void forgetIdentity(\Illuminate\Contracts\Auth\Authenticatable $identity)
+ * @method static void forgetIdentity(\Illuminate\Contracts\Auth\Authenticatable $identity, ?\SineMacula\Laravel\Mfa\Events\Actor $actor = null, ?\SineMacula\Laravel\Mfa\Context\ClientContext $client = null)
  * @method static \SineMacula\Laravel\Mfa\Lifecycle\PruneResult prune()
  *
  * @phpcs:enable Generic.Files.LineLength.TooLong

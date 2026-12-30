@@ -525,14 +525,16 @@ class MfaManager extends Manager // phpcs:ignore SineMacula.Metrics.MaxMethodCou
      * an Eloquent identity.
      *
      * @param  \Illuminate\Contracts\Auth\Authenticatable  $identity
+     * @param  ?\SineMacula\Laravel\Mfa\Events\Actor  $actor
+     * @param  ?\SineMacula\Laravel\Mfa\Context\ClientContext  $client
      * @return void
      *
      * @throws \Illuminate\Contracts\Container\BindingResolutionException
      * @throws \Throwable
      */
-    public function forgetIdentity(Authenticatable $identity): void
+    public function forgetIdentity(Authenticatable $identity, ?Actor $actor = null, ?ClientContext $client = null): void
     {
-        $this->service(ForgetIdentity::class)->forget($identity);
+        $this->service(ForgetIdentity::class)->forget($identity, $actor, $client);
     }
 
     /**

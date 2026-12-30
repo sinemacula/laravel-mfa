@@ -70,7 +70,8 @@ factors starts with.
   `deleted` event, once its row is gone, unless the delete was soft.
 - `Lifecycle\ForgetIdentity` deletes the identity's codes, enrolments, passkey associations, recovery codes, factors and
   state row in its factor state transaction, by the owner hash of each model (a replaced factor or recovery code model's
-  own hash column). The attempt throttles are left to expire. `Mfa::forgetIdentity()` is its one-call entry point.
+  own hash column). The attempt throttles are left to expire. `Mfa::forgetIdentity()` is its one-call entry point,
+  and it dispatches `IdentityForgotten` when a factor or a recovery code went.
 - `Models\Factor` binds to a route only within the caller's identity (see
   [Factor Route Binding](factor-route-binding.md)).
 - `Factors\OperationGuard` is the first step of verifying, sending a code, enrolling and issuing or redeeming recovery
