@@ -13,8 +13,10 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\CoversClass;
 use SineMacula\Laravel\Mfa\Context\ClientContext;
+use SineMacula\Laravel\Mfa\Contracts\EventContextResolver;
 use SineMacula\Laravel\Mfa\Database\TableNames;
 use SineMacula\Laravel\Mfa\Events\Actor;
+use SineMacula\Laravel\Mfa\Events\EventSubject;
 use SineMacula\Laravel\Mfa\Events\IdentityForgotten;
 use SineMacula\Laravel\Mfa\Facades\Mfa;
 use SineMacula\Laravel\Mfa\Lifecycle\ForgetIdentity;
@@ -274,6 +276,54 @@ final class ForgetIdentityTest extends TestCase
 
         self::assertSame([0, 1, []], [$event->factors, $event->recoveryCodes, $event->factorTypes]);
         self::assertSame([GenericUser::class, '31', '192.0.2.7', 'Console'], self::subjectOf($event));
+    }
+
+    /**
+     * @return void
+     *
+     * @throws \Throwable
+     */
+    public function testReportsAnIdentityThatCannotHoldFactorsWithNoClient(): void
+    {
+        $identity = new GenericUser(['id' => 32]);
+
+        RecoveryCode::query()->create([...$this->ownerOf($identity), 'code_hash' => 'hash', 'generation' => 1]);
+
+        Event::fake([IdentityForgotten::class]);
+
+        $this->container()->make(ForgetIdentity::class)->forget($identity);
+
+        self::assertSame([GenericUser::class, '32', null, null], self::subjectOf($this->reported()));
+    }
+
+    /**
+     * @return void
+     *
+     * @throws \Throwable
+     */
+    public function testReportsTheContextTheBoundResolverGives(): void
+    {
+        $user = $this->createUser('resolved@example.test');
+
+        $this->giveRecords($user);
+
+        $this->container()->instance(EventContextResolver::class, new class implements EventContextResolver {
+            /**
+             * @param  \SineMacula\Laravel\Mfa\Events\EventSubject  $subject
+             * @return array<string, int|string|null>
+             */
+            #[\Override]
+            public function resolve(EventSubject $subject): array
+            {
+                return ['tenant_id' => 'tenant-1'];
+            }
+        });
+
+        Event::fake([IdentityForgotten::class]);
+
+        $this->container()->make(ForgetIdentity::class)->forget($user);
+
+        self::assertSame('tenant-1', $this->reported()->context['tenant_id']);
     }
 
     /**

@@ -115,11 +115,13 @@ final readonly class ForgetIdentity
             return $this->events->context($identity, null, $client);
         }
 
+        $client ??= ClientContext::unknown();
+
         return EventContext::allowlist([
             'identity_type' => IdentityType::of($identity),
             'identity_id'   => EventContext::scalarKey($identity->getAuthIdentifier()),
-            'ip'            => $client?->ip,
-            'user_agent'    => $client?->userAgent,
+            'ip'            => $client->ip,
+            'user_agent'    => $client->userAgent,
         ]);
     }
 
@@ -129,7 +131,7 @@ final readonly class ForgetIdentity
      */
     private static function typesOf(Collection $factors): array
     {
-        $types = array_values(array_unique($factors->map(static fn (EloquentFactor&Model $factor): string => $factor->getType())->all()));
+        $types = array_unique($factors->map(static fn (EloquentFactor&Model $factor): string => $factor->getType())->all());
 
         sort($types);
 
