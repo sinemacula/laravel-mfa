@@ -36,7 +36,8 @@ are the evidence every later answer (freshness, levels, requirements) is worked 
   snapshot still revokes every earlier proof and enrolment that callback judges; elsewhere it is a plain read.
   `Proofs\VerificationGeneration::advance()` creates the row when needed and moves the generation on by one inside a
   transaction on the storage connection; called inside the identity's factor state transaction it joins it and rolls
-  back with it.
+  back with it. An advance alone voids proofs only in a store that keeps the generation each was recorded under; a
+  store that stamps the current one as it reads relies on its bound `SessionRevoker` ending the sessions.
 - An enrolment's confirmation is recorded as any further proof is, with purpose `enrollment`: on a pending session
   through `PendingCompletion`, and on an active session through `StepUp` when the session's first factor accepts it (see
   [Enrolment](enrollment.md)).
@@ -93,9 +94,9 @@ are the evidence every later answer (freshness, levels, requirements) is worked 
 4. They sign out. `Logout` (or `CurrentDeviceLogout`) fires and `ForgetSignInOnLogout` forgets the sign-in and its
    proofs on that guard's application.
 5. When the identity's other sessions must verify again, the caller advances the verification generation with
-   `VerificationGeneration::advance()`, and every session's proofs stop counting at their next read. Resetting an
-   identity advances it itself and then revokes through the session revocation seam; removing a factor only revokes
-   through the seam, whose shipped default advances it.
+   `VerificationGeneration::advance()`, and every session's proofs stop counting at their next read, given a store
+   that keeps each proof's generation. Resetting an identity advances it itself and then revokes through the session
+   revocation seam; removing a factor only revokes through the seam, whose shipped default advances it.
 
 ## Failure / Edge Cases
 
